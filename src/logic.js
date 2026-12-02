@@ -75,7 +75,7 @@ function fq(id,q){
 /* Ingredientes de uma refeição para uma pessoa, já com os ajustes feitos no editor (valem para todos os dias). */
 function itemsOf(mid,who){
   const c=S.custom[mid]&&S.custom[mid][who];if(!c)return MEALS[mid][who];
-  const base=MEALS[mid][who].map(i=>i[0]),pos=id=>{const i=base.indexOf(id);return i<0?100+ING_IDS.indexOf(id):i;};
+  const pos=ordPos(mid);
   return Object.keys(c).filter(id=>ING[id]&&c[id]>0).sort((a,b)=>pos(a)-pos(b)).map(id=>[id,c[id]]);
 }
 function customOf(mid,who){
@@ -94,7 +94,7 @@ function nut(items){let p=0,k=0;for(const it of items){p+=pOf(it[0])*it[1];k+=IN
 /* ===== PRONTO NO PRATO =====: agrupa os ingredientes de uma panela numa linha só (purê, crepe, molho), pelo peso pronto.
    its = [itens do Lucas, itens da Pri]. Um item trocado entra no grupo no lugar do que saiu (morango pela banana da vitamina). */
 const gOf=(id,q)=>gramsOf(id,q);
-function prGroups(mid,iL,iP){const P=PRONTO[mid];if(!P)return [];
+function prGroups(mid,iL,iP){const P=PRONTO[mid];if(!P||iL.z||iP.z)return [];
   const now=[...new Set(iL.concat(iP).filter(i=>i[1]>0).map(i=>i[0]))],base=new Set(MEALS[mid].L.concat(MEALS[mid].P).map(i=>i[0])),out=[],used=new Set();
   P.forEach((g,ix)=>{const ids=[],sub={};
     g.i.forEach(id=>{if(now.includes(id)){if(!used.has(id)){ids.push(id);used.add(id);}return;}
@@ -136,8 +136,8 @@ function prTxt(gr,q){const a=prAmt(gr,q),h=gr.g.hu;if(prUn(gr))return `${a.big} 
 /* frango cru -> ~¾ depois de pronto */
 const FR_PRONTO=.75;
 /* linhas para mostrar: {gr} (preparo) ou {id} (ingrediente solto), na ordem da receita */
-function plateRows(mid,iL,iP){const gs=prGroups(mid,iL,iP),seen=new Set(),out=[];
-  for(const id of [...new Set(iL.concat(iP).map(i=>i[0]))]){const gr=gs.find(x=>x.ids.includes(id));
+function plateRows(mid,iL,iP){const gs=prGroups(mid,iL,iP),seen=new Set(),out=[],pos=ordPos(mid);
+  for(const id of [...new Set(iL.concat(iP).map(i=>i[0]))].sort((a,b)=>pos(a)-pos(b))){const gr=gs.find(x=>x.ids.includes(id));
     if(!gr)out.push({id});else if(!seen.has(gr.ix)){seen.add(gr.ix);out.push({gr});}}
   return out;}
 /* quantidade de panela, redonda: "1 kg de batata", "220 ml de leite sem lactose", "6 ovos" */
@@ -194,12 +194,14 @@ function scaleItems(its,f,w){if(f===1)return its;if(f===0)return [];return its.m
   if(w==='P'&&ING[id].pri>0&&v>ING[id].pri)v=Math.max(q,Math.floor(ING[id].pri/st)*st);return [id,v];});}
 /* Ingredientes de uma refeição num dia, para uma pessoa (com ajustes do editor e a ceia completando o dia). */
 /* Mudança só de um dia ("não tinha ovo, comi queijo"): S.dayc['data|refeição'] = {mid, L:{item:qtd}, P:{…}}. Vale se a refeição do dia ainda é a mesma. */
+/* posição fixa de cada item na refeição: a da receita (Lucas e Pri juntos), os acrescentados depois; zerar para um não move o item */
+function ordPos(mid){const b=MEALS[mid]?[...new Set(MEALS[mid].L.concat(MEALS[mid].P).map(i=>i[0]))]:[];return id=>{const i=b.indexOf(id);return i<0?100+ING_IDS.indexOf(id):i;};}
 function dayOver(day,slot,who){const o=S.dayc[day.d+'|'+slot];if(!o||o.mid!==slotsOf(day)[slot]||!o[who])return null;
-  const base=itemsOf(o.mid,who).map(i=>i[0]),pos=id=>{const i=base.indexOf(id);return i<0?100+ING_IDS.indexOf(id):i;};
-  return Object.keys(o[who]).filter(id=>ING[id]&&o[who][id]>0).sort((a,b)=>pos(a)-pos(b)).map(id=>[id,o[who][id]]);}
+  const pos=ordPos(o.mid),r=Object.keys(o[who]).filter(id=>ING[id]&&o[who][id]>0).sort((a,b)=>pos(a)-pos(b)).map(id=>[id,o[who][id]]);
+  if(o.z)r.z=1;return r;}
 /* dayRaw = como está salvo (o editor mexe nele); dayItems = o que vai no prato, com a panela repartida (proteína, compras e despensa) */
 function dayRaw(day,slot,who){const mid=slotsOf(day)[slot];if(!mid)return [];const ov=dayOver(day,slot,who);if(ov)return ov;const its=itemsOf(mid,who);return slot==='ceia'?scaleItems(its,ceiaInfo(day,who).f,who):its;}
-function dayItems(day,slot,who){const mid=slotsOf(day)[slot];if(!mid)return [];return PRONTO[mid]?compose(mid,dayRaw(day,slot,'L'),dayRaw(day,slot,'P'))[who]:dayRaw(day,slot,who);}
+function dayItems(day,slot,who){const mid=slotsOf(day)[slot];if(!mid)return [];return PRONTO[mid]&&!(S.dayc[day.d+'|'+slot]||{}).z?compose(mid,dayRaw(day,slot,'L'),dayRaw(day,slot,'P'))[who]:dayRaw(day,slot,who);}
 function dayStats(day,who){
   const plan={p:0,k:0},done={p:0,k:0};
   const sl=slotsOf(day);for(const s of SLOTS){const mid=sl[s[0]];if(!mid)continue;const n=nut(dayItems(day,s[0],who));plan.p+=n.p;plan.k+=n.k;

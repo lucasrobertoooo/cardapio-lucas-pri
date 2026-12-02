@@ -1,5 +1,20 @@
 # Cardápio Lucas e Pri
 
+## Antes de tudo: gastar pouco (regra do Lucas, sempre)
+- Responder curto, em português. Agir sem perguntar quando o pedido está claro; perguntar só o que muda o resultado.
+- Nunca ler arquivo inteiro: `grep -n` e `sed -n 'a,bp'` só nas linhas que importam. Editar com um script Python de substituições, tudo de uma vez.
+- Testar sem navegador: `node tools/teste.mjs` (desenha todas as telas e painéis) e `node tools/teste.mjs "<expressão>"` para conferir números. Navegador só para checagem visual final, com no máximo 1 ou 2 capturas.
+- Não usar subagentes nem auditorias grandes sem o Lucas pedir.
+- Depois de cada push: `gh run list -L1` e conferir a versão do `sw.js` no site.
+
+## Feedbacks do Lucas (não repetir erros)
+- Prato de panela é pesado PRONTO no prato; nada de ingrediente da panela por pessoa (ver "Pronto no prato").
+- Fotos: gerar no ElevenLabs pelo perfil **Pessoal** do Chrome (navegador da extensão com ElevenLabs logado como ken@ampifire.com, confirmado por ele). Conferir o e-mail em elevenlabs.io/app/settings antes. GPT Image 2, 3:2, 1 por vez; baixar, `sips -z 560 840 -s format jpeg -s formatOptions 62`, e apagar do histórico só as próprias (o histórico tem imagens de outras pessoas). Nunca usar o Chrome com a conta da TRIK (grátis, limite diário) e nunca assinar plano.
+- Quando ele diz uma quantidade (ex.: "400 g de frango na panela"), usar exatamente essa.
+- Ao registrar o que comeram no banco real, ler antes e conferir depois.
+- Fotos que ainda podem ser refeitas: M4, M6, M9 (recheio parece atum).
+
+
 Web app de uma página só (HTML/CSS/JS puro, sem framework e sem build pesado) para o cardápio semanal de duas pessoas.
 Falar e escrever em português do Brasil. Receitas em gramas e unidades métricas.
 
@@ -41,6 +56,7 @@ Regras que o código já segue (manter):
 - **Tela Hoje**: placar fino fixo no topo; só a próxima refeição de hoje (`nextSlot`: a primeira que os dois ainda não marcaram) fica aberta, com foto grande, "Lucas comeu? / Pri comeu?" (mesmas chaves `S.checks`), o quadro "para os dois" e uma tabela por ingrediente com a quantidade do Lucas e da Pri lado a lado (`qtyTable`). As outras ficam numa linha que abre com um toque (`V.open`, só neste aparelho). Na Semana, tocar numa refeição abre ela no Hoje já com as trocas.
 - **Cada celular é de alguém** (`S.me`: L, P ou both; fica só no aparelho, fora de `SHARED`): pergunta uma vez no Hoje e muda em Ajustes. O dono vê o próprio placar primeiro e o botão grande "Eu comi"; "Comemos juntos" marca os dois. O "Como fazer" abre os passos dentro da refeição (marcações por dia em `S.steps`, chave `data|refeição|id|passo`); sobra vira "esquente".
 - **Preparo**: tarefas em ordem de início (pressão e forno primeiro), com cronômetro por tarefa (só no aparelho, não sincroniza), potes por refeição calculados de `dayItems` (frango em peso já assado, ~¾ do cru; o que vai para uma panela é um pote só) e aviso se o frango e o arroz do bloco ainda não foram marcados na compra que os traz.
+- **Comi outra coisa** (botão no card): grava `S.dayc[chave]={mid,z:1,L:{_:0},P:{_:0}}` e abre o painel para montar do zero só naquele dia. `z:1` desliga os grupos da panela (`prGroups` devolve vazio), então batata fica batata. "Separar itens" num grupo faz o mesmo no dia. A ordem dos itens é fixa (`ordPos`: receita, depois os acrescentados), então zerar para um não move a linha.
 - **Só hoje × todos os dias**: o painel aberto a partir de um dia começa em "Só <dia>" e grava em `S.dayc['data|refeição'] = {mid, L, P}` (sincroniza; vale só se a refeição do dia ainda é a mesma). "Todos os dias" grava em `S.custom` (a receita). Tudo que é por dia lê `dayItems`, que já aplica `dayOver`. Aberto pelas Receitas, é sempre todos os dias.
 - **FODMAP não bloqueia**: trocar ou pôr um item que a Pri evita acontece normalmente e só avisa (no item e no aviso de desfazer). Nunca pular a Pri em silêncio.
 - **Painel sem pular**: a animação de subir roda só ao abrir (`V.sheetIn`); a sincronização só redesenha se algo compartilhado mudou de fato (o eco da própria mudança não redesenha).

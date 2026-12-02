@@ -999,7 +999,7 @@ function fq(id,q){
 /* Ingredientes de uma refeição para uma pessoa, já com os ajustes feitos no editor (valem para todos os dias). */
 function itemsOf(mid,who){
   const c=S.custom[mid]&&S.custom[mid][who];if(!c)return MEALS[mid][who];
-  const base=MEALS[mid][who].map(i=>i[0]),pos=id=>{const i=base.indexOf(id);return i<0?100+ING_IDS.indexOf(id):i;};
+  const pos=ordPos(mid);
   return Object.keys(c).filter(id=>ING[id]&&c[id]>0).sort((a,b)=>pos(a)-pos(b)).map(id=>[id,c[id]]);
 }
 function customOf(mid,who){
@@ -1018,7 +1018,7 @@ function nut(items){let p=0,k=0;for(const it of items){p+=pOf(it[0])*it[1];k+=IN
 /* ===== PRONTO NO PRATO =====: agrupa os ingredientes de uma panela numa linha só (purê, crepe, molho), pelo peso pronto.
    its = [itens do Lucas, itens da Pri]. Um item trocado entra no grupo no lugar do que saiu (morango pela banana da vitamina). */
 const gOf=(id,q)=>gramsOf(id,q);
-function prGroups(mid,iL,iP){const P=PRONTO[mid];if(!P)return [];
+function prGroups(mid,iL,iP){const P=PRONTO[mid];if(!P||iL.z||iP.z)return [];
   const now=[...new Set(iL.concat(iP).filter(i=>i[1]>0).map(i=>i[0]))],base=new Set(MEALS[mid].L.concat(MEALS[mid].P).map(i=>i[0])),out=[],used=new Set();
   P.forEach((g,ix)=>{const ids=[],sub={};
     g.i.forEach(id=>{if(now.includes(id)){if(!used.has(id)){ids.push(id);used.add(id);}return;}
@@ -1060,8 +1060,8 @@ function prTxt(gr,q){const a=prAmt(gr,q),h=gr.g.hu;if(prUn(gr))return `${a.big} 
 /* frango cru -> ~¾ depois de pronto */
 const FR_PRONTO=.75;
 /* linhas para mostrar: {gr} (preparo) ou {id} (ingrediente solto), na ordem da receita */
-function plateRows(mid,iL,iP){const gs=prGroups(mid,iL,iP),seen=new Set(),out=[];
-  for(const id of [...new Set(iL.concat(iP).map(i=>i[0]))]){const gr=gs.find(x=>x.ids.includes(id));
+function plateRows(mid,iL,iP){const gs=prGroups(mid,iL,iP),seen=new Set(),out=[],pos=ordPos(mid);
+  for(const id of [...new Set(iL.concat(iP).map(i=>i[0]))].sort((a,b)=>pos(a)-pos(b))){const gr=gs.find(x=>x.ids.includes(id));
     if(!gr)out.push({id});else if(!seen.has(gr.ix)){seen.add(gr.ix);out.push({gr});}}
   return out;}
 /* quantidade de panela, redonda: "1 kg de batata", "220 ml de leite sem lactose", "6 ovos" */
@@ -1118,12 +1118,14 @@ function scaleItems(its,f,w){if(f===1)return its;if(f===0)return [];return its.m
   if(w==='P'&&ING[id].pri>0&&v>ING[id].pri)v=Math.max(q,Math.floor(ING[id].pri/st)*st);return [id,v];});}
 /* Ingredientes de uma refeição num dia, para uma pessoa (com ajustes do editor e a ceia completando o dia). */
 /* Mudança só de um dia ("não tinha ovo, comi queijo"): S.dayc['data|refeição'] = {mid, L:{item:qtd}, P:{…}}. Vale se a refeição do dia ainda é a mesma. */
+/* posição fixa de cada item na refeição: a da receita (Lucas e Pri juntos), os acrescentados depois; zerar para um não move o item */
+function ordPos(mid){const b=MEALS[mid]?[...new Set(MEALS[mid].L.concat(MEALS[mid].P).map(i=>i[0]))]:[];return id=>{const i=b.indexOf(id);return i<0?100+ING_IDS.indexOf(id):i;};}
 function dayOver(day,slot,who){const o=S.dayc[day.d+'|'+slot];if(!o||o.mid!==slotsOf(day)[slot]||!o[who])return null;
-  const base=itemsOf(o.mid,who).map(i=>i[0]),pos=id=>{const i=base.indexOf(id);return i<0?100+ING_IDS.indexOf(id):i;};
-  return Object.keys(o[who]).filter(id=>ING[id]&&o[who][id]>0).sort((a,b)=>pos(a)-pos(b)).map(id=>[id,o[who][id]]);}
+  const pos=ordPos(o.mid),r=Object.keys(o[who]).filter(id=>ING[id]&&o[who][id]>0).sort((a,b)=>pos(a)-pos(b)).map(id=>[id,o[who][id]]);
+  if(o.z)r.z=1;return r;}
 /* dayRaw = como está salvo (o editor mexe nele); dayItems = o que vai no prato, com a panela repartida (proteína, compras e despensa) */
 function dayRaw(day,slot,who){const mid=slotsOf(day)[slot];if(!mid)return [];const ov=dayOver(day,slot,who);if(ov)return ov;const its=itemsOf(mid,who);return slot==='ceia'?scaleItems(its,ceiaInfo(day,who).f,who):its;}
-function dayItems(day,slot,who){const mid=slotsOf(day)[slot];if(!mid)return [];return PRONTO[mid]?compose(mid,dayRaw(day,slot,'L'),dayRaw(day,slot,'P'))[who]:dayRaw(day,slot,who);}
+function dayItems(day,slot,who){const mid=slotsOf(day)[slot];if(!mid)return [];return PRONTO[mid]&&!(S.dayc[day.d+'|'+slot]||{}).z?compose(mid,dayRaw(day,slot,'L'),dayRaw(day,slot,'P'))[who]:dayRaw(day,slot,who);}
 function dayStats(day,who){
   const plan={p:0,k:0},done={p:0,k:0};
   const sl=slotsOf(day);for(const s of SLOTS){const mid=sl[s[0]];if(!mid)continue;const n=nut(dayItems(day,s[0],who));plan.p+=n.p;plan.k+=n.k;
@@ -1553,7 +1555,7 @@ function sheetHtml(){
   const sh=V.sheet;if(!sh)return '';
   if(sh.mode==='edit'&&!MEALS[sh.mid]){V.sheet=null;return '';}
   const iL=shItems(sh,'L'),iP=shItems(sh,'P'),cm=sh.mode==='edit'?compose(sh.mid,iL,iP):{L:iL,P:iP},nL=nut(cm.L),nP=nut(cm.P);
-  const ids=[...new Set(iL.map(i=>i[0]).concat(iP.map(i=>i[0])))];
+  const ids=[...new Set(iL.map(i=>i[0]).concat(iP.map(i=>i[0])))];if(sh.mode==='edit'){const pos=ordPos(sh.mid);ids.sort((a,b)=>pos(a)-pos(b));}
   const gs=sh.mode==='edit'?prGroups(sh.mid,iL,iP):[],inG=id=>gs.find(x=>x.ids.includes(id));
   const erRow=id=>{const g=ING[id],qL=shQ(sh,'L',id),qP=shQ(sh,'P',id),open=V.sw===id;
     const warn=qP&&g.pri!=null&&qP>g.pri?`<span class="ed-warn">${g.pri===0?'A Pri evita (FODMAP)':'Acima do limite FODMAP da Pri'}</span>`:'';
@@ -1570,7 +1572,7 @@ function sheetHtml(){
     const w=gr.ids.filter(id=>{const q=shQ(sh,'P',id),p=ING[id].pri;return q&&p!=null&&q>p+1e-6;}).map(id=>SN[id]);
     return `<div class="er pr" id="er-${k}"><div class="er-h"><b>${gr.n}</b><span class="er-c">${prUn(gr)?'':gr.g.ml?'no copo':'pronto, no prato'}</span>${w.length?`<span class="ed-warn">Pri acima do limite FODMAP: ${w.join(', ')}</span>`:''}</div>
      <div class="er-q">${stp('L',iL)}${stp('P',iP)}</div>
-     <div class="er-a">${one?`<button class="link" data-act="shsw" data-id="${gr.ids[0]}" aria-expanded="${open}">${open?'Fechar troca':'Trocar por…'}</button>`:`<button class="link" data-act="shpropen" data-k="${k}" aria-expanded="${open}">${open?'Fechar ingredientes':'Ingredientes: '+gr.ids.map(id=>SN[id]).join(', ')}</button>`}<button class="link danger" data-act="shprrm" data-ix="${gr.ix}">Tirar</button></div>
+     <div class="er-a">${one?`<button class="link" data-act="shsw" data-id="${gr.ids[0]}" aria-expanded="${open}">${open?'Fechar troca':'Trocar por…'}</button>`:`<button class="link" data-act="shpropen" data-k="${k}" aria-expanded="${open}">${open?'Fechar ingredientes':'Ingredientes: '+gr.ids.map(id=>SN[id]).join(', ')}</button>`}${shDay(sh)?'<button class="link" data-act="shsep">Separar itens</button>':''}<button class="link danger" data-act="shprrm" data-ix="${gr.ix}">Tirar</button></div>
      ${open?(one?swapChips(sh,gr.ids[0],shQ(sh,'L',gr.ids[0]),shQ(sh,'P',gr.ids[0])):`<div class="pr-in">${gr.ids.map(erRow).join('')}</div>`):''}</div>`;};
   const rows=sh.mode==='edit'?plateRows(sh.mid,iL,iP).map(({id,gr})=>gr?prRow(gr):erRow(id)).join(''):ids.map(erRow).join('');
   const mealN=sh.mode==='edit'?MEALS[sh.mid].n:'';
@@ -1602,6 +1604,7 @@ function shAct(a,t){const sh=V.sheet;if(!sh)return false;const d=t.dataset;
     case 'shclose':sheetClose();return true;
     case 'shq':{const q=shQ(sh,d.w,d.id),st=stepOf(d.id);shSet(sh,d.w,d.id,Math.max(0,q+Number(d.d)*st));save();render(true);return true;}
     case 'shpropen':if(V.prOpen===d.k||(V.sw&&prGroups(sh.mid,shItems(sh,'L'),shItems(sh,'P')).some(x=>'pr'+x.ix===d.k&&x.ids.includes(V.sw)))){V.prOpen=null;V.sw=null;}else V.prOpen=d.k;render(true);return true;
+    case 'shsep':{const un=snap();shSet(sh,'L',shItems(sh,'L')[0]?shItems(sh,'L')[0][0]:'ovo',shItems(sh,'L')[0]?shItems(sh,'L')[0][1]:0);S.dayc[sh.key].z=1;reEat(sh.key);save();render(true);toast('Itens separados só neste dia: cada um em sua linha',un);return true;}
     case 'shprrm':{const gr=prGroups(sh.mid,shItems(sh,'L'),shItems(sh,'P')).find(x=>x.ix===+d.ix);if(!gr)return true;const un=snap();['L','P'].forEach(w=>gr.ids.forEach(id=>shSet(sh,w,id,0)));save();render(true);toast(`${gr.n} saiu da refeição`,un);return true;}
     case 'shpr':{const gr=prGroups(sh.mid,shItems(sh,'L'),shItems(sh,'P')).find(x=>x.ix===+d.ix);if(!gr)return true;
       const st=prUn(gr)?1:gr.g.ml?50:25;prSet(sh,d.w,gr,prQty(gr,shItems(sh,d.w))+Number(d.d)*st);save();render(true);return true;}
@@ -1795,7 +1798,7 @@ function slotCard(day,k,label,nk){
   const base=day.slots[k],mid=slotsOf(day)[k],m=MEALS[mid],key=`${day.d}|${k}`,sw=V.swap===key,lo=loteOf(day.d,k);
   const open=key in V.open?V.open[key]:(k===nk||sw);
   const ck=w=>!!S.checks[`${key}|${w}`];
-  const meta=[lo&&lo.role==='sobra'?'5 min · sobra':`${m.t} min${lo?' · em dobro':''}`,mid!==base?'trocado':'',S.dayc[key]&&S.dayc[key].mid===mid?'mudado só neste dia':'',isCustom(mid)?'ajustado':'',m.user?'de vocês':''].filter(Boolean).join(' · ');
+  const meta=[lo&&lo.role==='sobra'?'5 min · sobra':`${m.t} min${lo?' · em dobro':''}`,mid!==base?'trocado':'',S.dayc[key]&&S.dayc[key].mid===mid?(S.dayc[key].z?'montada do zero':'mudado só neste dia'):'',isCustom(mid)?'ajustado':'',m.user?'de vocês':''].filter(Boolean).join(' · ');
   const dots=['L','P'].map(w=>`<span class="eat-dot ${w}${ck(w)?' on':''}" aria-label="${WHO[w]} ${ck(w)?'comeu':'ainda não'}"></span>`).join('');
   if(!open)return `<article class="slot closed${ck('L')&&ck('P')?' done':''}" id="s-${key}"><button class="slot-row" data-act="slotopen" data-key="${key}" aria-expanded="false">
      <span class="mini">${ill(mid)}</span><span class="sr-tx"><span class="tag">${label}</span><b>${m.n}</b><span class="sub">${meta}</span></span><span class="dots">${dots}</span>${CHEV}</button></article>`;
@@ -1808,7 +1811,7 @@ function slotCard(day,k,label,nk){
    <div class="slot-b"><h3>${m.n}</h3><div class="sub">${meta}</div>
    <div class="eats">${eat}</div>${V.sh&&V.sh[key]&&!(ck('L')&&ck('P'))?`<button class="buy warn" data-act="golist">Falta em casa: ${[...V.sh[key]].map(i=>SN[i]||ING[i].n).join(', ')} · já está na lista</button>`:''}
    ${k==='ceia'?ceiaNote(day):''}${juntoBlock(mid,day,k)}${qtyTable(day,k,mid)}${howTo(day,k,mid,lo)}
-   <div class="slot-actions"><button class="btn small" data-act="shopen" data-key="${key}" data-mid="${mid}">Mudar itens</button><button class="btn small" data-act="swapopen" data-key="${key}" aria-expanded="${sw}">${sw?'Fechar trocas':'Trocar refeição'}</button>
+   <div class="slot-actions"><button class="btn small" data-act="shopen" data-key="${key}" data-mid="${mid}">Mudar itens</button><button class="btn small" data-act="dayzero" data-key="${key}" data-mid="${mid}">Comi outra coisa</button><button class="btn small" data-act="swapopen" data-key="${key}" aria-expanded="${sw}">${sw?'Fechar trocas':'Trocar refeição'}</button>
    <button class="btn small" data-act="recipe" data-id="${mid}">Receita</button>
    ${mid!==base?`<button class="link" data-act="swap" data-key="${key}" data-id="${base}">Voltar ao plano</button>`:''}</div>
    ${sw?altsBlock(day,k,mid):''}</div></article>`;
@@ -2122,6 +2125,8 @@ document.addEventListener('click',e=>{
   if(a.startsWith('sh')&&a!=='shop'&&shAct(a,t))return;
   switch(a){
     case 'undo':doUndo();return;
+    case 'dayzero':{const k=t.dataset.key,un=snap();S.dayc[k]={mid:t.dataset.mid,z:1,L:{_:0},P:{_:0}};reEat(k);save();
+      sheetOpen({mode:'edit',mid:t.dataset.mid,key:k,add:true});toast('Começando do zero, só neste dia: adicione o que comeram',un);return;}
     case 'shopen':sheetOpen({mode:'edit',mid:t.dataset.mid,key:t.dataset.key,sw:t.dataset.id||null,add:!!t.dataset.add});return;
     case 'shbuild':{const mid=t.dataset.mid,it={L:{},P:{}},kd=(t.dataset.key||'').split('|');['L','P'].forEach(w=>(kd[1]?dayRaw(dayOf(kd[0]),kd[1],w):itemsOf(mid,w)).forEach(([i,q])=>{it[w][i]=q;}));
       V.swap=null;sheetOpen({mode:'build',key:t.dataset.key,slot:MEALS[mid].slot,n:'',L:it.L,P:it.P});return;}

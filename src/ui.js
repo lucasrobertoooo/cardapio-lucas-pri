@@ -121,7 +121,7 @@ function slotCard(day,k,label,nk){
   const base=day.slots[k],mid=slotsOf(day)[k],m=MEALS[mid],key=`${day.d}|${k}`,sw=V.swap===key,lo=loteOf(day.d,k);
   const open=key in V.open?V.open[key]:(k===nk||sw);
   const ck=w=>!!S.checks[`${key}|${w}`];
-  const meta=[lo&&lo.role==='sobra'?'5 min · sobra':`${m.t} min${lo?' · em dobro':''}`,mid!==base?'trocado':'',S.dayc[key]&&S.dayc[key].mid===mid?'mudado só neste dia':'',isCustom(mid)?'ajustado':'',m.user?'de vocês':''].filter(Boolean).join(' · ');
+  const meta=[lo&&lo.role==='sobra'?'5 min · sobra':`${m.t} min${lo?' · em dobro':''}`,mid!==base?'trocado':'',S.dayc[key]&&S.dayc[key].mid===mid?(S.dayc[key].z?'montada do zero':'mudado só neste dia'):'',isCustom(mid)?'ajustado':'',m.user?'de vocês':''].filter(Boolean).join(' · ');
   const dots=['L','P'].map(w=>`<span class="eat-dot ${w}${ck(w)?' on':''}" aria-label="${WHO[w]} ${ck(w)?'comeu':'ainda não'}"></span>`).join('');
   if(!open)return `<article class="slot closed${ck('L')&&ck('P')?' done':''}" id="s-${key}"><button class="slot-row" data-act="slotopen" data-key="${key}" aria-expanded="false">
      <span class="mini">${ill(mid)}</span><span class="sr-tx"><span class="tag">${label}</span><b>${m.n}</b><span class="sub">${meta}</span></span><span class="dots">${dots}</span>${CHEV}</button></article>`;
@@ -134,7 +134,7 @@ function slotCard(day,k,label,nk){
    <div class="slot-b"><h3>${m.n}</h3><div class="sub">${meta}</div>
    <div class="eats">${eat}</div>${V.sh&&V.sh[key]&&!(ck('L')&&ck('P'))?`<button class="buy warn" data-act="golist">Falta em casa: ${[...V.sh[key]].map(i=>SN[i]||ING[i].n).join(', ')} · já está na lista</button>`:''}
    ${k==='ceia'?ceiaNote(day):''}${juntoBlock(mid,day,k)}${qtyTable(day,k,mid)}${howTo(day,k,mid,lo)}
-   <div class="slot-actions"><button class="btn small" data-act="shopen" data-key="${key}" data-mid="${mid}">Mudar itens</button><button class="btn small" data-act="swapopen" data-key="${key}" aria-expanded="${sw}">${sw?'Fechar trocas':'Trocar refeição'}</button>
+   <div class="slot-actions"><button class="btn small" data-act="shopen" data-key="${key}" data-mid="${mid}">Mudar itens</button><button class="btn small" data-act="dayzero" data-key="${key}" data-mid="${mid}">Comi outra coisa</button><button class="btn small" data-act="swapopen" data-key="${key}" aria-expanded="${sw}">${sw?'Fechar trocas':'Trocar refeição'}</button>
    <button class="btn small" data-act="recipe" data-id="${mid}">Receita</button>
    ${mid!==base?`<button class="link" data-act="swap" data-key="${key}" data-id="${base}">Voltar ao plano</button>`:''}</div>
    ${sw?altsBlock(day,k,mid):''}</div></article>`;
@@ -448,6 +448,8 @@ document.addEventListener('click',e=>{
   if(a.startsWith('sh')&&a!=='shop'&&shAct(a,t))return;
   switch(a){
     case 'undo':doUndo();return;
+    case 'dayzero':{const k=t.dataset.key,un=snap();S.dayc[k]={mid:t.dataset.mid,z:1,L:{_:0},P:{_:0}};reEat(k);save();
+      sheetOpen({mode:'edit',mid:t.dataset.mid,key:k,add:true});toast('Começando do zero, só neste dia: adicione o que comeram',un);return;}
     case 'shopen':sheetOpen({mode:'edit',mid:t.dataset.mid,key:t.dataset.key,sw:t.dataset.id||null,add:!!t.dataset.add});return;
     case 'shbuild':{const mid=t.dataset.mid,it={L:{},P:{}},kd=(t.dataset.key||'').split('|');['L','P'].forEach(w=>(kd[1]?dayRaw(dayOf(kd[0]),kd[1],w):itemsOf(mid,w)).forEach(([i,q])=>{it[w][i]=q;}));
       V.swap=null;sheetOpen({mode:'build',key:t.dataset.key,slot:MEALS[mid].slot,n:'',L:it.L,P:it.P});return;}

@@ -105,7 +105,7 @@ function sheetHtml(){
   const sh=V.sheet;if(!sh)return '';
   if(sh.mode==='edit'&&!MEALS[sh.mid]){V.sheet=null;return '';}
   const iL=shItems(sh,'L'),iP=shItems(sh,'P'),cm=sh.mode==='edit'?compose(sh.mid,iL,iP):{L:iL,P:iP},nL=nut(cm.L),nP=nut(cm.P);
-  const ids=[...new Set(iL.map(i=>i[0]).concat(iP.map(i=>i[0])))];
+  const ids=[...new Set(iL.map(i=>i[0]).concat(iP.map(i=>i[0])))];if(sh.mode==='edit'){const pos=ordPos(sh.mid);ids.sort((a,b)=>pos(a)-pos(b));}
   const gs=sh.mode==='edit'?prGroups(sh.mid,iL,iP):[],inG=id=>gs.find(x=>x.ids.includes(id));
   const erRow=id=>{const g=ING[id],qL=shQ(sh,'L',id),qP=shQ(sh,'P',id),open=V.sw===id;
     const warn=qP&&g.pri!=null&&qP>g.pri?`<span class="ed-warn">${g.pri===0?'A Pri evita (FODMAP)':'Acima do limite FODMAP da Pri'}</span>`:'';
@@ -122,7 +122,7 @@ function sheetHtml(){
     const w=gr.ids.filter(id=>{const q=shQ(sh,'P',id),p=ING[id].pri;return q&&p!=null&&q>p+1e-6;}).map(id=>SN[id]);
     return `<div class="er pr" id="er-${k}"><div class="er-h"><b>${gr.n}</b><span class="er-c">${prUn(gr)?'':gr.g.ml?'no copo':'pronto, no prato'}</span>${w.length?`<span class="ed-warn">Pri acima do limite FODMAP: ${w.join(', ')}</span>`:''}</div>
      <div class="er-q">${stp('L',iL)}${stp('P',iP)}</div>
-     <div class="er-a">${one?`<button class="link" data-act="shsw" data-id="${gr.ids[0]}" aria-expanded="${open}">${open?'Fechar troca':'Trocar por…'}</button>`:`<button class="link" data-act="shpropen" data-k="${k}" aria-expanded="${open}">${open?'Fechar ingredientes':'Ingredientes: '+gr.ids.map(id=>SN[id]).join(', ')}</button>`}<button class="link danger" data-act="shprrm" data-ix="${gr.ix}">Tirar</button></div>
+     <div class="er-a">${one?`<button class="link" data-act="shsw" data-id="${gr.ids[0]}" aria-expanded="${open}">${open?'Fechar troca':'Trocar por…'}</button>`:`<button class="link" data-act="shpropen" data-k="${k}" aria-expanded="${open}">${open?'Fechar ingredientes':'Ingredientes: '+gr.ids.map(id=>SN[id]).join(', ')}</button>`}${shDay(sh)?'<button class="link" data-act="shsep">Separar itens</button>':''}<button class="link danger" data-act="shprrm" data-ix="${gr.ix}">Tirar</button></div>
      ${open?(one?swapChips(sh,gr.ids[0],shQ(sh,'L',gr.ids[0]),shQ(sh,'P',gr.ids[0])):`<div class="pr-in">${gr.ids.map(erRow).join('')}</div>`):''}</div>`;};
   const rows=sh.mode==='edit'?plateRows(sh.mid,iL,iP).map(({id,gr})=>gr?prRow(gr):erRow(id)).join(''):ids.map(erRow).join('');
   const mealN=sh.mode==='edit'?MEALS[sh.mid].n:'';
@@ -154,6 +154,7 @@ function shAct(a,t){const sh=V.sheet;if(!sh)return false;const d=t.dataset;
     case 'shclose':sheetClose();return true;
     case 'shq':{const q=shQ(sh,d.w,d.id),st=stepOf(d.id);shSet(sh,d.w,d.id,Math.max(0,q+Number(d.d)*st));save();render(true);return true;}
     case 'shpropen':if(V.prOpen===d.k||(V.sw&&prGroups(sh.mid,shItems(sh,'L'),shItems(sh,'P')).some(x=>'pr'+x.ix===d.k&&x.ids.includes(V.sw)))){V.prOpen=null;V.sw=null;}else V.prOpen=d.k;render(true);return true;
+    case 'shsep':{const un=snap();shSet(sh,'L',shItems(sh,'L')[0]?shItems(sh,'L')[0][0]:'ovo',shItems(sh,'L')[0]?shItems(sh,'L')[0][1]:0);S.dayc[sh.key].z=1;reEat(sh.key);save();render(true);toast('Itens separados só neste dia: cada um em sua linha',un);return true;}
     case 'shprrm':{const gr=prGroups(sh.mid,shItems(sh,'L'),shItems(sh,'P')).find(x=>x.ix===+d.ix);if(!gr)return true;const un=snap();['L','P'].forEach(w=>gr.ids.forEach(id=>shSet(sh,w,id,0)));save();render(true);toast(`${gr.n} saiu da refeição`,un);return true;}
     case 'shpr':{const gr=prGroups(sh.mid,shItems(sh,'L'),shItems(sh,'P')).find(x=>x.ix===+d.ix);if(!gr)return true;
       const st=prUn(gr)?1:gr.g.ml?50:25;prSet(sh,d.w,gr,prQty(gr,shItems(sh,d.w))+Number(d.d)*st);save();render(true);return true;}
