@@ -145,7 +145,10 @@ function extrasBlock(day){
   const pills=EXTRAS.map(e=>{const n=nut(e.it),c=ex[e.id]||0;
     return `<span class="pill"><span>${e.n} <b>+${R0(n.p)} g</b></span>${c?`<button class="pm" data-act="exdel" data-id="${e.id}" aria-label="Tirar um">−</button><span class="ct">${c}</span>`:''}<button class="pm add" data-act="exadd" data-id="${e.id}" aria-label="Adicionar ${e.n}">+</button></span>`;}).join('');
   return `<section class="card stack"><div><div class="eyebrow">Extras do dia</div><div class="sub">Comeu algo fora do plano? Registre e o placar atualiza.</div></div>
-   <div class="row">${tabs}</div><div class="pills">${pills}</div></section>`;
+   <div class="row">${tabs}</div><div class="pills">${pills}</div>
+   ${Object.entries(ex._m||{}).map(([id,m])=>`<div class="man-ex"><span>${esc(m.n)} <b>+${R0(m.p)} g</b> · ${R0(m.k)} kcal</span><button class="rm" data-act="exmandel" data-id="${id}" aria-label="Tirar ${esc(m.n)}">×</button></div>`).join('')}
+   <form class="man-ex-f" data-act="exman"><input class="in-text" name="n" maxlength="40" required placeholder="Outro alimento: ex. pizza, 2 fatias" aria-label="Nome do alimento">
+    <div class="fl-row"><input class="in-text" name="p" inputmode="decimal" required placeholder="Proteína (g)" aria-label="Proteína em gramas"><input class="in-text" name="k" inputmode="decimal" placeholder="kcal" aria-label="Calorias"><button class="btn primary" type="submit">Adicionar</button></div></form></section>`;
 }
 function meOpts(){return [['L','Lucas'],['P','Pri'],['both','Dos dois']].map(o=>`<button class="chip" data-act="me" data-id="${o[0]}" aria-pressed="${S.me===o[0]}">${o[0]!=='both'?`<span class="dot ${o[0]}"></span>`:''}${o[1]}</button>`).join('');}
 function viewHoje(){
@@ -467,6 +470,7 @@ document.addEventListener('click',e=>{
     case 'golist':V.cv='falta';setHash('compras');return;
     case 'recipe':V.open[t.dataset.id]=true;V.filter='all';V.recq='';setHash('receitas');setTimeout(()=>{const el=document.getElementById('rec-'+t.dataset.id);if(el)el.scrollIntoView({block:'start'});},60);return;
     case 'exwho':V.extraWho=t.dataset.who;render(true);return;
+    case 'exmandel':{const key=`${V.day}|${V.extraWho}`,un=snap(),ex=S.extras[key]||{},m=(ex._m||{})[t.dataset.id];if(m){delete ex._m[t.dataset.id];save();render(true);toast(`${m.n} saiu do dia`,un);}return;}
     case 'exadd':case 'exdel':{const key=`${V.day}|${V.extraWho}`;const ex=S.extras[key]=S.extras[key]||{};const id=t.dataset.id;ex[id]=Math.max(0,(ex[id]||0)+(a==='exadd'?1:-1));save();render(true);return;}
     case 'have':S.have[t.dataset.id]=!S.have[t.dataset.id];save();render(true);return;
     case 'mandel':{const un=snap(),m=S.manual.lista||{},nm=m[t.dataset.id];delete m[t.dataset.id];delete S.shop['m-'+t.dataset.id];save();render(true);toast(`${nm} saiu da lista`,un);return;}
@@ -520,7 +524,9 @@ document.addEventListener('input',e=>{const t=e.target.closest('[data-act]');if(
   if(t.dataset.act==='rec-q'){V.recq=t.value;const g=document.getElementById('rgrid');if(g){const tmp=document.createElement('div');tmp.innerHTML=viewReceitas();g.innerHTML=tmp.querySelector('#rgrid').innerHTML;}return;}
   if(t.dataset.act==='casa-q'){V.casaq=t.value;const r=document.getElementById('casa-res');if(r)r.innerHTML=casaRes();return;}
   if(t.dataset.act==='manin'){const h=document.getElementById('man-hint');if(h)h.innerHTML=manHint(t.value);}});
-document.addEventListener('submit',e=>{const f=e.target;if(shSubmit(f)){e.preventDefault();return;}if(f.dataset.act!=='manadd')return;e.preventDefault();
+document.addEventListener('submit',e=>{const f=e.target;if(shSubmit(f)){e.preventDefault();return;}
+  if(f.dataset.act==='exman'){e.preventDefault();const x=new FormData(f),num=v=>parseFloat(String(v||'').replace(',','.'))||0,n=String(x.get('n')||'').trim().slice(0,40);if(!n)return;
+    const key=`${V.day}|${V.extraWho}`,ex=S.extras[key]=S.extras[key]||{};(ex._m=ex._m||{})['m'+Date.now().toString(36)]={n,p:num(x.get('p')),k:num(x.get('k'))};save();render(true);toast(`${n} somado no dia de ${WHO[V.extraWho]}`);return;}if(f.dataset.act!=='manadd')return;e.preventDefault();
   const i=f.querySelector('input'),v=(i.value||'').trim().slice(0,60);if(!v)return;
   (S.manual.lista=S.manual.lista||{})[Date.now().toString(36)+Math.random().toString(36).slice(2,5)]=v;save();render(true);
   const n=document.getElementById('man-in');if(n)n.focus();});

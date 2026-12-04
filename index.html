@@ -78,6 +78,7 @@ h1{font-family:var(--f-display)}
 .btn.warn{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
 .btn.small{padding:9px 12px;font-size:12.5px;min-height:40px}
 .link{border:0;background:none;color:var(--leaf);font-weight:600;padding:10px 0;font-size:13px;min-height:40px}
+.man-ex{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:6px}.man-ex-f{display:flex;flex-direction:column;gap:8px}.man-ex-f .fl-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
 .ed-inw{display:flex;flex-direction:column;align-items:center;min-width:0}.ed-inw small{font-size:10.5px;color:var(--ink2)}
 .potes .both{grid-column:2 / span 2;font-weight:600}
 
@@ -475,6 +476,10 @@ const ING = {
   atum:     {n:'Atum em lata (natural)', u:'lata', p:27, k:125, pack:1, pk:['lata','latas'], wp:170, aisle:'prot'},
   sardinha: {n:'Sardinha em lata', u:'lata', p:22, k:190, pack:1, pk:['lata','latas'], wp:125, aisle:'prot'},
   peixe:    {n:'Filé de peixe congelado (tilápia ou merluza)', u:'g', p:.20, k:.98, pack:500, pk:['pacote','pacotes'], size:'500 g', aisle:'prot'},
+  frangocg: {n:'Peito de frango congelado (pesado congelado, com gelo)', u:'g', p:.205, k:.98, pack:1000, pk:['pacote','pacotes'], size:'1 kg', aisle:'prot'},
+  coxa:     {n:'Coxa ou sobrecoxa de frango (crua, com osso e pele)', u:'g', p:.125, k:1.55, pack:1000, pk:['bandeja','bandejas'], size:'~1 kg', aisle:'prot'},
+  coxinha:  {n:'Coxinha da asa (crua, com osso)', u:'g', p:.115, k:1.35, pack:1000, pk:['bandeja','bandejas'], size:'~1 kg', aisle:'prot'},
+  frangoas: {n:'Frango assado pronto (carne sem osso)', u:'g', p:.27, k:1.9, pack:1, loose:true, aisle:'prot'},
   frango:   {n:'Peito de frango, filé ou sassami (peso cru)', u:'g', p:.23, k:1.1, pack:500, pk:['bandeja','bandejas'], size:'500 g', aisle:'prot'},
   cottage:  {n:'Queijo cottage', u:'g', p:.11, k:.98, pack:200, pk:['pote','potes'], size:'200 g', aisle:'lat'},
   mussarela:{n:'Mussarela fatiada', u:'g', p:.22, k:2.8, pack:150, pk:['pacote','pacotes'], size:'150 g', aisle:'lat'},
@@ -541,7 +546,7 @@ const ING = {
    fp = 1 porção de fruta (para a troca de fruta).
   gw = gramas por unidade (para ver em gramas o que é contado em unidade: ovo, lata, banana...). */
 const ADJ = {
-  ovo:{st:1, gw:50}, atum:{st:.5, gw:120}, sardinha:{st:.5, gw:84}, peixe:{st:20}, frango:{st:20}, camarao:{st:20},
+  ovo:{st:1, gw:50}, frangocg:{st:20}, coxa:{st:25}, coxinha:{st:25, hu:['coxinha','coxinhas',45]}, frangoas:{st:10}, atum:{st:.5, gw:120}, sardinha:{st:.5, gw:84}, peixe:{st:20}, frango:{st:20}, camarao:{st:20},
   grao:{st:25, hu:['colher de servir','colheres de servir',50], pri:0},
   cottage:{st:20, hu:['colher','colheres',20], pri:40}, mussarela:{st:7.5, hu:['fatia','fatias',15]}, parmesao:{st:5, hu:['colher','colheres',5]},
   iogurte:{st:50, hu:['copo','copos',200]}, leite:{st:50, hu:['copo','copos',200]}, whey:{st:.5, gw:30}, azeite:{st:.25, gw:13}, pao:{st:1, pri:1, gw:25},
@@ -571,7 +576,7 @@ for (const id in ADJ) Object.assign(ING[id], ADJ[id]);
    (proteína pela proteína, carboidrato e gordura pelas kcal, fruta pela porção, legume pelo peso). */
 const CATS=[['prot','Proteína','p'],['lat','Laticínios e whey','p'],['carbo','Pães, grãos e batatas','k'],['fruta','Frutas','fp'],
   ['leg','Legumes e verduras','g'],['gord','Gorduras e doces','k'],['outro','Outros','k']];
-const CAT_OF={prot:'frango ovo atum sardinha peixe camarao pts',lat:'iogurte leite cottage mussarela parmesao whey minas requeijao ricota leitepo',
+const CAT_OF={prot:'frango ovo atum sardinha peixe camarao pts frangocg coxa coxinha frangoas',lat:'iogurte leite cottage mussarela parmesao whey minas requeijao ricota leitepo',
   carbo:'pao paofr arroz macarrao aveia batata batatadoce mandioca quinoa tapioca cuscuz farinha',fruta:'banana morango mamao uva laranja kiwi abacaxi ameixa maca',
   leg:'cenoura abobrinha pepino tomate espinafre abobora alface couve brocolis pimentao berinjela vagem',gord:'azeite amendoim maionese castanha chocolate mel nescau creme',outro:'passata feijao grao limao mostarda'};
 for (const c in CAT_OF) CAT_OF[c].split(' ').forEach(id=>{ING[id].cat=c;});
@@ -581,7 +586,7 @@ const PAR=[
   'pao paofr tapioca cuscuz','paofr pao tapioca cuscuz','tapioca pao paofr cuscuz','cuscuz tapioca pao paofr arroz',
   'arroz quinoa macarrao batata mandioca batatadoce cuscuz','macarrao arroz quinoa batata','quinoa arroz cuscuz macarrao','farinha cuscuz mandioca arroz',
   'batata batatadoce mandioca arroz','batatadoce batata mandioca arroz','mandioca batata batatadoce arroz','aveia tapioca pao',
-  'frango peixe atum camarao sardinha ovo pts','peixe frango atum camarao sardinha','camarao peixe frango atum',
+  'frango frangocg sassami frangoas coxa coxinha peixe atum camarao sardinha ovo pts','frangocg frango frangoas coxa coxinha','coxa coxinha frango frangocg frangoas','coxinha coxa frango frangocg frangoas','frangoas frango frangocg coxa coxinha','peixe frango atum camarao sardinha','camarao peixe frango atum',
   'atum sardinha frango peixe ovo','sardinha atum frango peixe','ovo minas mussarela cottage frango atum iogurte','pts frango atum',
   'iogurte leite cottage','leite iogurte leitepo','leitepo leite iogurte','cottage requeijao ricota minas mussarela iogurte ovo','requeijao cottage ricota minas mussarela','ricota cottage requeijao minas','minas cottage mussarela','mussarela minas cottage parmesao',
   'parmesao mussarela minas','feijao grao',
@@ -591,7 +596,7 @@ const PAR=[
   'brocolis vagem couve espinafre abobrinha','vagem brocolis abobrinha cenoura','berinjela abobrinha pimentao','pimentao tomate berinjela'
 ].reduce((o,l)=>{const [k,...r]=l.split(' ');o[k]=r;return o;},{});
 /* Porção típica de quem adiciona um ingrediente no editor (o Lucas; a Pri recebe ~⅔). Sem POR: 1 medida caseira, 1 porção de fruta, 100 g ou 1 unidade. */
-const POR={ovo:2,frango:120,peixe:150,camarao:120,macarrao:80,pts:30,azeite:.5,aveia:30,parmesao:10,cottage:40,mussarela:30,arroz:100,alface:30,passata:150,
+const POR={ovo:2,frango:120,frangocg:130,coxa:200,coxinha:200,frangoas:90,peixe:150,camarao:120,macarrao:80,pts:30,azeite:.5,aveia:30,parmesao:10,cottage:40,mussarela:30,arroz:100,alface:30,passata:150,
   tapioca:60,cuscuz:60,minas:30,castanha:8,chocolate:20,mel:10,tomate:50,nescau:20,requeijao:30,ricota:30,leitepo:26,farinha:30,creme:45,mostarda:5};
 for (const id in POR) ING[id].por=POR[id];
 const MEALS = {
@@ -738,7 +743,7 @@ const WK=WEEK[0].d.replace(/-/g,'');
 /* ===== RECEITAS E FOTOS ===== */
 const SLOTS=[['cafe','Café da manhã'],['almoco','Almoço'],['lanche','Lanche'],['jantar','Jantar'],['ceia','Ceia']];
 const SHORT={C1:'Pão com cottage',C2:'Mingau',L1:'Vitamina',E1:'Iogurte',E2:'Iogurte',M1:'Macarrão',M2:'Omelete',M3:'Peixe',M4:'Crepe',M5:'Purê',C3:'Panqueca',C4:'Queijo quente',C5:'Iogurte e ovos',L2:'Iogurte batido',L3:'Sanduíche de atum',L4:'Ovos e leite',E3:'Leite com whey',E4:'Ovos mexidos',M6:'Salada morna',M7:'Macarrão e abobrinha',M8:'Peixe ao molho',M9:'Sanduíche quente',M10:'Maionese',M11:'Arroz e feijão com frango',M12:'Arroz e feijão com ovos',M13:'Crepe simples',M14:'Frango com farofa',M15:'Strogonoff'};
-const SN={tapioca:'tapioca',cuscuz:'cuscuz',minas:'queijo minas',castanha:'castanha-do-pará',chocolate:'chocolate 70%',mel:'mel',maca:'maçã',maionese:'maionese light',ovo:'ovo',atum:'atum',sardinha:'sardinha',peixe:'filé de peixe',frango:'frango',cottage:'cottage',mussarela:'mussarela',parmesao:'parmesão',iogurte:'iogurte',leite:'leite sem lactose',whey:'whey',azeite:'azeite',pao:'pão',arroz:'arroz cozido',feijao:'feijão cozido',macarrao:'macarrão de arroz',aveia:'aveia',amendoim:'pasta de amendoim',passata:'molho de tomate',batata:'batata',cenoura:'cenoura',abobrinha:'abobrinha',pepino:'pepino',tomate:'tomate',espinafre:'espinafre',banana:'banana',morango:'morango',mamao:'mamão',uva:'uva',limao:'limão',abobora:'abóbora',alface:'alface',couve:'couve',brocolis:'brócolis',pimentao:'pimentão vermelho',berinjela:'berinjela',vagem:'vagem',batatadoce:'batata-doce',mandioca:'mandioca',laranja:'laranja',kiwi:'kiwi',abacaxi:'abacaxi',camarao:'camarão',grao:'grão-de-bico',quinoa:'quinoa cozida',pts:'PTS seca',paofr:'pão francês',ameixa:'ameixa',nescau:'Nescau',requeijao:'requeijão',ricota:'ricota',leitepo:'leite em pó',farinha:'farinha de mandioca',creme:'creme de leite',mostarda:'mostarda'};
+const SN={frangocg:'peito de frango congelado',coxa:'coxa/sobrecoxa',coxinha:'coxinha da asa',frangoas:'frango assado pronto',tapioca:'tapioca',cuscuz:'cuscuz',minas:'queijo minas',castanha:'castanha-do-pará',chocolate:'chocolate 70%',mel:'mel',maca:'maçã',maionese:'maionese light',ovo:'ovo',atum:'atum',sardinha:'sardinha',peixe:'filé de peixe',frango:'frango',cottage:'cottage',mussarela:'mussarela',parmesao:'parmesão',iogurte:'iogurte',leite:'leite sem lactose',whey:'whey',azeite:'azeite',pao:'pão',arroz:'arroz cozido',feijao:'feijão cozido',macarrao:'macarrão de arroz',aveia:'aveia',amendoim:'pasta de amendoim',passata:'molho de tomate',batata:'batata',cenoura:'cenoura',abobrinha:'abobrinha',pepino:'pepino',tomate:'tomate',espinafre:'espinafre',banana:'banana',morango:'morango',mamao:'mamão',uva:'uva',limao:'limão',abobora:'abóbora',alface:'alface',couve:'couve',brocolis:'brócolis',pimentao:'pimentão vermelho',berinjela:'berinjela',vagem:'vagem',batatadoce:'batata-doce',mandioca:'mandioca',laranja:'laranja',kiwi:'kiwi',abacaxi:'abacaxi',camarao:'camarão',grao:'grão-de-bico',quinoa:'quinoa cozida',pts:'PTS seca',paofr:'pão francês',ameixa:'ameixa',nescau:'Nescau',requeijao:'requeijão',ricota:'ricota',leitepo:'leite em pó',farinha:'farinha de mandioca',creme:'creme de leite',mostarda:'mostarda'};
 
 const RECIPES={
  C1:{steps:[
@@ -1070,6 +1075,8 @@ function potQ(id,q){const g=ING[id],ml=g.u==='ml',w=g.u==='g'||g.u==='g cozido'|
   if(w&&g.hu){const n=Math.max(.5,Math.round(q/g.hu[2]*2)/2);return fq(id,n*g.hu[2]);}
   return fq(id,id==='ovo'?Math.max(1,Math.round(q)):Math.max(.5,Math.round(q*2)/2));}
 
+/* alimento avulso digitado à mão (fora da dieta): soma proteína e kcal no dia */
+function manEx(ex){let p=0,k=0;for(const id in (ex&&ex._m)||{}){const m=ex._m[id];if(m){p+=+m.p||0;k+=+m.k||0;}}return {p,k};}
 const EXTRAS=[
   {id:'whey',n:'1 dose de whey',it:[['whey',1]]},
   {id:'atum',n:'1 lata de atum',it:[['atum',1]]},
@@ -1110,7 +1117,7 @@ function ceiaInfo(day,who){
   const ck=S.checks[`${day.d}|ceia|${who}`];if(typeof ck==='number')return {f:ck,auto:true,gap:0,eaten:true};
   let others=0;for(const s of SLOTS){if(s[0]==='ceia')continue;const m=sl[s[0]];if(m)others+=nut(dayItems(day,s[0],who)).p;}
   /* extras registrados no dia (ex.: 1 dose de whey a mais) também contam */
-  const ex=S.extras[`${day.d}|${who}`]||{};for(const e of EXTRAS){const c=ex[e.id]||0;if(c)others+=nut(e.it).p*c;}
+  const ex=S.extras[`${day.d}|${who}`]||{};for(const e of EXTRAS){const c=ex[e.id]||0;if(c)others+=nut(e.it).p*c;}others+=manEx(ex).p;
   const base=nut(itemsOf(mid,who)).p||1,gap=S.targets[who].p-others;
   return {f:gap<=3?0:Math.min(3,Math.max(.5,gap/base)),auto:true,gap};
 }
@@ -1119,7 +1126,7 @@ function scaleItems(its,f,w){if(f===1)return its;if(f===0)return [];return its.m
 /* Ingredientes de uma refeição num dia, para uma pessoa (com ajustes do editor e a ceia completando o dia). */
 /* Mudança só de um dia ("não tinha ovo, comi queijo"): S.dayc['data|refeição'] = {mid, L:{item:qtd}, P:{…}}. Vale se a refeição do dia ainda é a mesma. */
 /* posição fixa de cada item na refeição: a da receita (Lucas e Pri juntos), os acrescentados depois; zerar para um não move o item */
-function ordPos(mid){const b=MEALS[mid]?[...new Set(MEALS[mid].L.concat(MEALS[mid].P).map(i=>i[0]))]:[];return id=>{const i=b.indexOf(id);return i<0?100+ING_IDS.indexOf(id):i;};}
+function ordPos(mid){const b=MEALS[mid]&&!MEALS[mid].user?[...new Set(MEALS[mid].L.concat(MEALS[mid].P).map(i=>i[0]))]:[];return id=>{const i=b.indexOf(id);return i<0?100+ING_IDS.indexOf(id):i;};}
 function dayOver(day,slot,who){const o=S.dayc[day.d+'|'+slot];if(!o||o.mid!==slotsOf(day)[slot]||!o[who])return null;
   const pos=ordPos(o.mid),r=Object.keys(o[who]).filter(id=>ING[id]&&o[who][id]>0).sort((a,b)=>pos(a)-pos(b)).map(id=>[id,o[who][id]]);
   if(o.z)r.z=1;return r;}
@@ -1131,7 +1138,7 @@ function dayStats(day,who){
   const sl=slotsOf(day);for(const s of SLOTS){const mid=sl[s[0]];if(!mid)continue;const n=nut(dayItems(day,s[0],who));plan.p+=n.p;plan.k+=n.k;
     if(S.checks[`${day.d}|${s[0]}|${who}`]){done.p+=n.p;done.k+=n.k;}}
   const ex=S.extras[`${day.d}|${who}`]||{};const xt={p:0,k:0};
-  for(const e of EXTRAS){const c=ex[e.id]||0;if(c){const n=nut(e.it);xt.p+=n.p*c;xt.k+=n.k*c;}}
+  for(const e of EXTRAS){const c=ex[e.id]||0;if(c){const n=nut(e.it);xt.p+=n.p*c;xt.k+=n.k*c;}}{const m=manEx(ex);xt.p+=m.p;xt.k+=m.k;}
   return{plan,done:{p:done.p+xt.p,k:done.k+xt.k},projected:{p:plan.p+xt.p,k:plan.k+xt.k},extra:xt};
 }
 function suggest(gap){
@@ -1252,7 +1259,7 @@ function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[�
 /* plural simples do português: ovos -> ovo, pães -> pao, limões -> limao, maçãs -> maca */
 function sing(w){return w.length>3?w.replace(/(oes|aes)$/,'ao').replace(/res$/,'r').replace(/s$/,''):w;}
 const singAll=t=>t.split(' ').map(sing).join(' ');
-const ALIAS={'peito de frango':'frango','sassami':'frango','file de frango':'frango','tilapia':'peixe','merluza':'peixe','file de peixe':'peixe',
+const ALIAS={'peito de frango':'frango','sassami':'frango','frango congelado':'frangocg','peito congelado':'frangocg','sobrecoxa':'coxa','coxa':'coxa','coxa e sobrecoxa':'coxa','coxinha da asa':'coxinha','coxinha':'coxinha','drumete':'coxinha','frango assado':'frangoas','frango de padaria':'frangoas','galeto':'frangoas','file de frango':'frango','tilapia':'peixe','merluza':'peixe','file de peixe':'peixe',
   'pao de forma':'pao','pao frances':'paofr','pao de sal':'paofr','muçarela':'mussarela','mucarela':'mussarela','mozarela':'mussarela','queijo mussarela':'mussarela',
   'batata doce':'batatadoce','aipim':'mandioca','macaxeira':'mandioca','tomate pelado':'passata','molho de tomate':'passata','passata':'passata',
   'pasta de amendoim':'amendoim','grao de bico':'grao','flocao':'cuscuz','goma':'tapioca','queijo minas':'minas','iogurte natural':'iogurte','leite zero lactose':'leite',
@@ -1822,7 +1829,10 @@ function extrasBlock(day){
   const pills=EXTRAS.map(e=>{const n=nut(e.it),c=ex[e.id]||0;
     return `<span class="pill"><span>${e.n} <b>+${R0(n.p)} g</b></span>${c?`<button class="pm" data-act="exdel" data-id="${e.id}" aria-label="Tirar um">−</button><span class="ct">${c}</span>`:''}<button class="pm add" data-act="exadd" data-id="${e.id}" aria-label="Adicionar ${e.n}">+</button></span>`;}).join('');
   return `<section class="card stack"><div><div class="eyebrow">Extras do dia</div><div class="sub">Comeu algo fora do plano? Registre e o placar atualiza.</div></div>
-   <div class="row">${tabs}</div><div class="pills">${pills}</div></section>`;
+   <div class="row">${tabs}</div><div class="pills">${pills}</div>
+   ${Object.entries(ex._m||{}).map(([id,m])=>`<div class="man-ex"><span>${esc(m.n)} <b>+${R0(m.p)} g</b> · ${R0(m.k)} kcal</span><button class="rm" data-act="exmandel" data-id="${id}" aria-label="Tirar ${esc(m.n)}">×</button></div>`).join('')}
+   <form class="man-ex-f" data-act="exman"><input class="in-text" name="n" maxlength="40" required placeholder="Outro alimento: ex. pizza, 2 fatias" aria-label="Nome do alimento">
+    <div class="fl-row"><input class="in-text" name="p" inputmode="decimal" required placeholder="Proteína (g)" aria-label="Proteína em gramas"><input class="in-text" name="k" inputmode="decimal" placeholder="kcal" aria-label="Calorias"><button class="btn primary" type="submit">Adicionar</button></div></form></section>`;
 }
 function meOpts(){return [['L','Lucas'],['P','Pri'],['both','Dos dois']].map(o=>`<button class="chip" data-act="me" data-id="${o[0]}" aria-pressed="${S.me===o[0]}">${o[0]!=='both'?`<span class="dot ${o[0]}"></span>`:''}${o[1]}</button>`).join('');}
 function viewHoje(){
@@ -2144,6 +2154,7 @@ document.addEventListener('click',e=>{
     case 'golist':V.cv='falta';setHash('compras');return;
     case 'recipe':V.open[t.dataset.id]=true;V.filter='all';V.recq='';setHash('receitas');setTimeout(()=>{const el=document.getElementById('rec-'+t.dataset.id);if(el)el.scrollIntoView({block:'start'});},60);return;
     case 'exwho':V.extraWho=t.dataset.who;render(true);return;
+    case 'exmandel':{const key=`${V.day}|${V.extraWho}`,un=snap(),ex=S.extras[key]||{},m=(ex._m||{})[t.dataset.id];if(m){delete ex._m[t.dataset.id];save();render(true);toast(`${m.n} saiu do dia`,un);}return;}
     case 'exadd':case 'exdel':{const key=`${V.day}|${V.extraWho}`;const ex=S.extras[key]=S.extras[key]||{};const id=t.dataset.id;ex[id]=Math.max(0,(ex[id]||0)+(a==='exadd'?1:-1));save();render(true);return;}
     case 'have':S.have[t.dataset.id]=!S.have[t.dataset.id];save();render(true);return;
     case 'mandel':{const un=snap(),m=S.manual.lista||{},nm=m[t.dataset.id];delete m[t.dataset.id];delete S.shop['m-'+t.dataset.id];save();render(true);toast(`${nm} saiu da lista`,un);return;}
@@ -2197,7 +2208,9 @@ document.addEventListener('input',e=>{const t=e.target.closest('[data-act]');if(
   if(t.dataset.act==='rec-q'){V.recq=t.value;const g=document.getElementById('rgrid');if(g){const tmp=document.createElement('div');tmp.innerHTML=viewReceitas();g.innerHTML=tmp.querySelector('#rgrid').innerHTML;}return;}
   if(t.dataset.act==='casa-q'){V.casaq=t.value;const r=document.getElementById('casa-res');if(r)r.innerHTML=casaRes();return;}
   if(t.dataset.act==='manin'){const h=document.getElementById('man-hint');if(h)h.innerHTML=manHint(t.value);}});
-document.addEventListener('submit',e=>{const f=e.target;if(shSubmit(f)){e.preventDefault();return;}if(f.dataset.act!=='manadd')return;e.preventDefault();
+document.addEventListener('submit',e=>{const f=e.target;if(shSubmit(f)){e.preventDefault();return;}
+  if(f.dataset.act==='exman'){e.preventDefault();const x=new FormData(f),num=v=>parseFloat(String(v||'').replace(',','.'))||0,n=String(x.get('n')||'').trim().slice(0,40);if(!n)return;
+    const key=`${V.day}|${V.extraWho}`,ex=S.extras[key]=S.extras[key]||{};(ex._m=ex._m||{})['m'+Date.now().toString(36)]={n,p:num(x.get('p')),k:num(x.get('k'))};save();render(true);toast(`${n} somado no dia de ${WHO[V.extraWho]}`);return;}if(f.dataset.act!=='manadd')return;e.preventDefault();
   const i=f.querySelector('input'),v=(i.value||'').trim().slice(0,60);if(!v)return;
   (S.manual.lista=S.manual.lista||{})[Date.now().toString(36)+Math.random().toString(36).slice(2,5)]=v;save();render(true);
   const n=document.getElementById('man-in');if(n)n.focus();});

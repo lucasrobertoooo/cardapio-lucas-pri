@@ -14,3 +14,4 @@ captura*.png
 # Sistema e editor
 .DS_Store
 .claude/
+_memoria/

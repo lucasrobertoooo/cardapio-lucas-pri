@@ -65,6 +65,7 @@ h1{font-family:var(--f-display)}
 .btn.warn{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
 .btn.small{padding:9px 12px;font-size:12.5px;min-height:40px}
 .link{border:0;background:none;color:var(--leaf);font-weight:600;padding:10px 0;font-size:13px;min-height:40px}
+.man-ex{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:6px}.man-ex-f{display:flex;flex-direction:column;gap:8px}.man-ex-f .fl-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
 .ed-inw{display:flex;flex-direction:column;align-items:center;min-width:0}.ed-inw small{font-size:10.5px;color:var(--ink2)}
 .potes .both{grid-column:2 / span 2;font-weight:600}
 

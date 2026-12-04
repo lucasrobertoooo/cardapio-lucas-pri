@@ -15,6 +15,10 @@ const ING = {
   atum:     {n:'Atum em lata (natural)', u:'lata', p:27, k:125, pack:1, pk:['lata','latas'], wp:170, aisle:'prot'},
   sardinha: {n:'Sardinha em lata', u:'lata', p:22, k:190, pack:1, pk:['lata','latas'], wp:125, aisle:'prot'},
   peixe:    {n:'Filé de peixe congelado (tilápia ou merluza)', u:'g', p:.20, k:.98, pack:500, pk:['pacote','pacotes'], size:'500 g', aisle:'prot'},
+  frangocg: {n:'Peito de frango congelado (pesado congelado, com gelo)', u:'g', p:.205, k:.98, pack:1000, pk:['pacote','pacotes'], size:'1 kg', aisle:'prot'},
+  coxa:     {n:'Coxa ou sobrecoxa de frango (crua, com osso e pele)', u:'g', p:.125, k:1.55, pack:1000, pk:['bandeja','bandejas'], size:'~1 kg', aisle:'prot'},
+  coxinha:  {n:'Coxinha da asa (crua, com osso)', u:'g', p:.115, k:1.35, pack:1000, pk:['bandeja','bandejas'], size:'~1 kg', aisle:'prot'},
+  frangoas: {n:'Frango assado pronto (carne sem osso)', u:'g', p:.27, k:1.9, pack:1, loose:true, aisle:'prot'},
   frango:   {n:'Peito de frango, filé ou sassami (peso cru)', u:'g', p:.23, k:1.1, pack:500, pk:['bandeja','bandejas'], size:'500 g', aisle:'prot'},
   cottage:  {n:'Queijo cottage', u:'g', p:.11, k:.98, pack:200, pk:['pote','potes'], size:'200 g', aisle:'lat'},
   mussarela:{n:'Mussarela fatiada', u:'g', p:.22, k:2.8, pack:150, pk:['pacote','pacotes'], size:'150 g', aisle:'lat'},
@@ -81,7 +85,7 @@ const ING = {
    fp = 1 porção de fruta (para a troca de fruta).
   gw = gramas por unidade (para ver em gramas o que é contado em unidade: ovo, lata, banana...). */
 const ADJ = {
-  ovo:{st:1, gw:50}, atum:{st:.5, gw:120}, sardinha:{st:.5, gw:84}, peixe:{st:20}, frango:{st:20}, camarao:{st:20},
+  ovo:{st:1, gw:50}, frangocg:{st:20}, coxa:{st:25}, coxinha:{st:25, hu:['coxinha','coxinhas',45]}, frangoas:{st:10}, atum:{st:.5, gw:120}, sardinha:{st:.5, gw:84}, peixe:{st:20}, frango:{st:20}, camarao:{st:20},
   grao:{st:25, hu:['colher de servir','colheres de servir',50], pri:0},
   cottage:{st:20, hu:['colher','colheres',20], pri:40}, mussarela:{st:7.5, hu:['fatia','fatias',15]}, parmesao:{st:5, hu:['colher','colheres',5]},
   iogurte:{st:50, hu:['copo','copos',200]}, leite:{st:50, hu:['copo','copos',200]}, whey:{st:.5, gw:30}, azeite:{st:.25, gw:13}, pao:{st:1, pri:1, gw:25},
@@ -111,7 +115,7 @@ for (const id in ADJ) Object.assign(ING[id], ADJ[id]);
    (proteína pela proteína, carboidrato e gordura pelas kcal, fruta pela porção, legume pelo peso). */
 const CATS=[['prot','Proteína','p'],['lat','Laticínios e whey','p'],['carbo','Pães, grãos e batatas','k'],['fruta','Frutas','fp'],
   ['leg','Legumes e verduras','g'],['gord','Gorduras e doces','k'],['outro','Outros','k']];
-const CAT_OF={prot:'frango ovo atum sardinha peixe camarao pts',lat:'iogurte leite cottage mussarela parmesao whey minas requeijao ricota leitepo',
+const CAT_OF={prot:'frango ovo atum sardinha peixe camarao pts frangocg coxa coxinha frangoas',lat:'iogurte leite cottage mussarela parmesao whey minas requeijao ricota leitepo',
   carbo:'pao paofr arroz macarrao aveia batata batatadoce mandioca quinoa tapioca cuscuz farinha',fruta:'banana morango mamao uva laranja kiwi abacaxi ameixa maca',
   leg:'cenoura abobrinha pepino tomate espinafre abobora alface couve brocolis pimentao berinjela vagem',gord:'azeite amendoim maionese castanha chocolate mel nescau creme',outro:'passata feijao grao limao mostarda'};
 for (const c in CAT_OF) CAT_OF[c].split(' ').forEach(id=>{ING[id].cat=c;});
@@ -121,7 +125,7 @@ const PAR=[
   'pao paofr tapioca cuscuz','paofr pao tapioca cuscuz','tapioca pao paofr cuscuz','cuscuz tapioca pao paofr arroz',
   'arroz quinoa macarrao batata mandioca batatadoce cuscuz','macarrao arroz quinoa batata','quinoa arroz cuscuz macarrao','farinha cuscuz mandioca arroz',
   'batata batatadoce mandioca arroz','batatadoce batata mandioca arroz','mandioca batata batatadoce arroz','aveia tapioca pao',
-  'frango peixe atum camarao sardinha ovo pts','peixe frango atum camarao sardinha','camarao peixe frango atum',
+  'frango frangocg sassami frangoas coxa coxinha peixe atum camarao sardinha ovo pts','frangocg frango frangoas coxa coxinha','coxa coxinha frango frangocg frangoas','coxinha coxa frango frangocg frangoas','frangoas frango frangocg coxa coxinha','peixe frango atum camarao sardinha','camarao peixe frango atum',
   'atum sardinha frango peixe ovo','sardinha atum frango peixe','ovo minas mussarela cottage frango atum iogurte','pts frango atum',
   'iogurte leite cottage','leite iogurte leitepo','leitepo leite iogurte','cottage requeijao ricota minas mussarela iogurte ovo','requeijao cottage ricota minas mussarela','ricota cottage requeijao minas','minas cottage mussarela','mussarela minas cottage parmesao',
   'parmesao mussarela minas','feijao grao',
@@ -131,7 +135,7 @@ const PAR=[
   'brocolis vagem couve espinafre abobrinha','vagem brocolis abobrinha cenoura','berinjela abobrinha pimentao','pimentao tomate berinjela'
 ].reduce((o,l)=>{const [k,...r]=l.split(' ');o[k]=r;return o;},{});
 /* Porção típica de quem adiciona um ingrediente no editor (o Lucas; a Pri recebe ~⅔). Sem POR: 1 medida caseira, 1 porção de fruta, 100 g ou 1 unidade. */
-const POR={ovo:2,frango:120,peixe:150,camarao:120,macarrao:80,pts:30,azeite:.5,aveia:30,parmesao:10,cottage:40,mussarela:30,arroz:100,alface:30,passata:150,
+const POR={ovo:2,frango:120,frangocg:130,coxa:200,coxinha:200,frangoas:90,peixe:150,camarao:120,macarrao:80,pts:30,azeite:.5,aveia:30,parmesao:10,cottage:40,mussarela:30,arroz:100,alface:30,passata:150,
   tapioca:60,cuscuz:60,minas:30,castanha:8,chocolate:20,mel:10,tomate:50,nescau:20,requeijao:30,ricota:30,leitepo:26,farinha:30,creme:45,mostarda:5};
 for (const id in POR) ING[id].por=POR[id];
 const MEALS = {

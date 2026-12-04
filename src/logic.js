@@ -146,6 +146,8 @@ function potQ(id,q){const g=ING[id],ml=g.u==='ml',w=g.u==='g'||g.u==='g cozido'|
   if(w&&g.hu){const n=Math.max(.5,Math.round(q/g.hu[2]*2)/2);return fq(id,n*g.hu[2]);}
   return fq(id,id==='ovo'?Math.max(1,Math.round(q)):Math.max(.5,Math.round(q*2)/2));}
 
+/* alimento avulso digitado à mão (fora da dieta): soma proteína e kcal no dia */
+function manEx(ex){let p=0,k=0;for(const id in (ex&&ex._m)||{}){const m=ex._m[id];if(m){p+=+m.p||0;k+=+m.k||0;}}return {p,k};}
 const EXTRAS=[
   {id:'whey',n:'1 dose de whey',it:[['whey',1]]},
   {id:'atum',n:'1 lata de atum',it:[['atum',1]]},
@@ -186,7 +188,7 @@ function ceiaInfo(day,who){
   const ck=S.checks[`${day.d}|ceia|${who}`];if(typeof ck==='number')return {f:ck,auto:true,gap:0,eaten:true};
   let others=0;for(const s of SLOTS){if(s[0]==='ceia')continue;const m=sl[s[0]];if(m)others+=nut(dayItems(day,s[0],who)).p;}
   /* extras registrados no dia (ex.: 1 dose de whey a mais) também contam */
-  const ex=S.extras[`${day.d}|${who}`]||{};for(const e of EXTRAS){const c=ex[e.id]||0;if(c)others+=nut(e.it).p*c;}
+  const ex=S.extras[`${day.d}|${who}`]||{};for(const e of EXTRAS){const c=ex[e.id]||0;if(c)others+=nut(e.it).p*c;}others+=manEx(ex).p;
   const base=nut(itemsOf(mid,who)).p||1,gap=S.targets[who].p-others;
   return {f:gap<=3?0:Math.min(3,Math.max(.5,gap/base)),auto:true,gap};
 }
@@ -195,7 +197,7 @@ function scaleItems(its,f,w){if(f===1)return its;if(f===0)return [];return its.m
 /* Ingredientes de uma refeição num dia, para uma pessoa (com ajustes do editor e a ceia completando o dia). */
 /* Mudança só de um dia ("não tinha ovo, comi queijo"): S.dayc['data|refeição'] = {mid, L:{item:qtd}, P:{…}}. Vale se a refeição do dia ainda é a mesma. */
 /* posição fixa de cada item na refeição: a da receita (Lucas e Pri juntos), os acrescentados depois; zerar para um não move o item */
-function ordPos(mid){const b=MEALS[mid]?[...new Set(MEALS[mid].L.concat(MEALS[mid].P).map(i=>i[0]))]:[];return id=>{const i=b.indexOf(id);return i<0?100+ING_IDS.indexOf(id):i;};}
+function ordPos(mid){const b=MEALS[mid]&&!MEALS[mid].user?[...new Set(MEALS[mid].L.concat(MEALS[mid].P).map(i=>i[0]))]:[];return id=>{const i=b.indexOf(id);return i<0?100+ING_IDS.indexOf(id):i;};}
 function dayOver(day,slot,who){const o=S.dayc[day.d+'|'+slot];if(!o||o.mid!==slotsOf(day)[slot]||!o[who])return null;
   const pos=ordPos(o.mid),r=Object.keys(o[who]).filter(id=>ING[id]&&o[who][id]>0).sort((a,b)=>pos(a)-pos(b)).map(id=>[id,o[who][id]]);
   if(o.z)r.z=1;return r;}
@@ -207,7 +209,7 @@ function dayStats(day,who){
   const sl=slotsOf(day);for(const s of SLOTS){const mid=sl[s[0]];if(!mid)continue;const n=nut(dayItems(day,s[0],who));plan.p+=n.p;plan.k+=n.k;
     if(S.checks[`${day.d}|${s[0]}|${who}`]){done.p+=n.p;done.k+=n.k;}}
   const ex=S.extras[`${day.d}|${who}`]||{};const xt={p:0,k:0};
-  for(const e of EXTRAS){const c=ex[e.id]||0;if(c){const n=nut(e.it);xt.p+=n.p*c;xt.k+=n.k*c;}}
+  for(const e of EXTRAS){const c=ex[e.id]||0;if(c){const n=nut(e.it);xt.p+=n.p*c;xt.k+=n.k*c;}}{const m=manEx(ex);xt.p+=m.p;xt.k+=m.k;}
   return{plan,done:{p:done.p+xt.p,k:done.k+xt.k},projected:{p:plan.p+xt.p,k:plan.k+xt.k},extra:xt};
 }
 function suggest(gap){
