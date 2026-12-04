@@ -5,7 +5,7 @@ function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[�
 /* plural simples do português: ovos -> ovo, pães -> pao, limões -> limao, maçãs -> maca */
 function sing(w){return w.length>3?w.replace(/(oes|aes)$/,'ao').replace(/res$/,'r').replace(/s$/,''):w;}
 const singAll=t=>t.split(' ').map(sing).join(' ');
-const ALIAS={'peito de frango':'frango','sassami':'frango','frango congelado':'frangocg','peito congelado':'frangocg','sobrecoxa':'coxa','coxa':'coxa','coxa e sobrecoxa':'coxa','coxinha da asa':'coxinha','coxinha':'coxinha','drumete':'coxinha','frango assado':'frangoas','frango de padaria':'frangoas','galeto':'frangoas','file de frango':'frango','tilapia':'peixe','merluza':'peixe','file de peixe':'peixe',
+const ALIAS={'peito de frango':'frango','sassami':'frango','frango congelado':'frangocg','peito congelado':'frangocg','sobrecoxa':'coxa','coxa':'coxa','coxa e sobrecoxa':'coxa','coxinha da asa':'coxinha','coxinha congelada':'coxinhacg','coxinha da asa congelada':'coxinhacg','sobrecoxa congelada':'coxacg','coxa congelada':'coxacg','coxinha':'coxinha','drumete':'coxinha','frango assado':'frangoas','frango de padaria':'frangoas','galeto':'frangoas','file de frango':'frango','tilapia':'peixe','merluza':'peixe','file de peixe':'peixe',
   'pao de forma':'pao','pao frances':'paofr','pao de sal':'paofr','muçarela':'mussarela','mucarela':'mussarela','mozarela':'mussarela','queijo mussarela':'mussarela',
   'batata doce':'batatadoce','aipim':'mandioca','macaxeira':'mandioca','tomate pelado':'passata','molho de tomate':'passata','passata':'passata',
   'pasta de amendoim':'amendoim','grao de bico':'grao','flocao':'cuscuz','goma':'tapioca','queijo minas':'minas','iogurte natural':'iogurte','leite zero lactose':'leite',
