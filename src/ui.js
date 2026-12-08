@@ -93,7 +93,7 @@ function altsBlock(day,k,mid){
 function amtOf(id,q){const g=ING[id],h=g.hu;
   if(inGrams(id))return {big:fmt(gramsOf(id,q),0),small:gUnit(id)};
   if(h){const n=q/h[2];return {big:frac(n),small:`${q4(n)>1?h[1]:h[0]} · ${fmt(q,0)} ${g.u==='ml'?'ml':'g'}`};}
-  if(g.u==='g'||g.u==='ml'||g.u==='g cozido')return {big:fmt(q,0),small:id==='frango'?`g cru · ~${Math.round(q*FR_PRONTO/5)*5} pronto`:g.u==='ml'?'ml':g.u};
+  if(g.u==='g'||g.u==='ml'||g.u==='g cozido')return {big:fmt(q,0),small:g.fam==='fr'&&g.fr.e!=='pr'?`g ${g.fr.e==='cg'?'congelado':'cru'} · ~${Math.round(q*(g.fr.e==='cg'?FR_GELO:1)*FR_PRONTO*(1-(g.fr.o?FR_CUT[g.fr.c].osso:0))/5)*5} pronto${g.fr.o?' sem osso':''}`:g.u==='ml'?'ml':g.u};
   const t=fq(id,q);return {big:frac(q),small:t.replace(/^[\d,½¼¾]+\s*/,'').replace(/ de .*/,'')};}
 /* Quantidade de um item para uma pessoa, sem repetir o nome: "5" + "colheres · 50 g" */
 function qtyCell(id,q){if(!q)return '<td class="none">—</td>';const a=amtOf(id,q);return `<td><b>${a.big}</b>${a.small?`<small>${a.small}</small>`:''}</td>`;}

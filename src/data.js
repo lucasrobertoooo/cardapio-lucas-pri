@@ -141,6 +141,33 @@ const PAR=[
 const POR={ovo:2,frango:120,frangocg:130,coxa:200,coxinha:200,coxacg:220,coxinhacg:220,frangoas:90,peixe:150,camarao:120,macarrao:80,pts:30,azeite:.5,aveia:30,parmesao:10,cottage:40,mussarela:30,arroz:100,alface:30,passata:150,
   tapioca:60,cuscuz:60,minas:30,castanha:8,chocolate:20,mel:10,tomate:50,nescau:20,requeijao:15,ricota:30,leitepo:26,farinha:30,creme:45,mostarda:5};
 for (const id in POR) ING[id].por=POR[id];
+/* ===== FRANGO: um modelo só para todo corte, estado, pele e osso =====
+   Tudo sai da carne crua sem pele e sem osso (FR_CUT), da pele crua e de 3 fatores:
+   osso = parte do peso cru que é osso; pronto = a carne e a pele perdem ~25% do peso (o osso não);
+   congelado = ~10% do peso é gelo. Pronto e congelado não se combinam (ou se pesa um, ou o outro).
+   Os ids antigos (frango, frangocg, coxa, coxacg, coxinha, coxinhacg, frangoas) continuam e viram combinações do modelo;
+   as outras combinações (fr_…) ficam escondidas das listas e aparecem só pelo seletor "Como pesou" no painel. */
+const FR_CUT={peito:{n:'Peito/sassami',p:.23,k:1.1,pele:.08,osso:.2,por:120},coxa:{n:'Coxa/sobrecoxa',p:.18,k:1.3,pele:.15,osso:.25,por:220},
+  coxinha:{n:'Coxinha da asa',p:.2,k:1.3,pele:.25,osso:.35,por:220,pc:45},inteiro:{n:'Frango inteiro',p:.21,k:1.2,pele:.12,osso:.3,por:110}};
+const FR_EST={cru:'cru (descongelado)',cg:'congelado (com gelo)',pr:'pronto (assado/cozido)'},FR_PELE={p:.133,k:3.49},FR_COZ=.75,FR_GELO=.9;
+const FR_OLD={'peito|cru|0|0':'frango','peito|cg|0|0':'frangocg','coxa|cru|1|1':'coxa','coxa|cg|1|1':'coxacg','coxinha|cru|1|1':'coxinha','coxinha|cg|1|1':'coxinhacg','inteiro|pr|1|0':'frangoas'};
+const frId=(c,e,s,o)=>FR_OLD[`${c}|${e}|${s}|${o}`]||`fr_${c}_${e}_${s}${o}`;
+function frMake(c,e,s,o){const C=FR_CUT[c],sk=s?C.pele:0,ed={p:C.p*(1-sk)+FR_PELE.p*sk,k:C.k*(1-sk)+FR_PELE.k*sk},b=o?C.osso:0;
+  /* por grama como se pesa: cru com osso dilui; pronto concentra só a parte comestível; congelado tira o gelo */
+  const f=e==='pr'?(1-b)/((1-b)*FR_COZ+b):(1-b)*(e==='cg'?FR_GELO:1);
+  const fem=c==='coxa'||c==='coxinha',est=e==='cru'?(fem?'crua':'cru'):e==='cg'?(fem?'congelada':'congelado'):(fem?'pronta':'pronto');
+  const sn=`${C.n.toLowerCase()} ${est} ${s?'com pele':'sem pele'} ${o?'com osso':'sem osso'}`;
+  const id=frId(c,e,s,o),old=ING[id]||{};
+  ING[id]=Object.assign(old,{n:`${C.n} · ${FR_EST[e]} · ${s?'com pele':'sem pele'} · ${o?'com osso':'sem osso'}`,u:'g',p:+(ed.p*f).toFixed(4),k:+(ed.k*f).toFixed(3),
+    pack:old.pack||(e==='pr'?1:1000),loose:e==='pr'?true:old.loose,pk:old.pk||['bandeja','bandejas'],size:old.size||'~1 kg',aisle:'prot',cat:'prot',st:20,
+    por:Math.round(C.por/f*(C.p)/C.p/10)*10||C.por,fam:'fr',fr:{c,e,s,o},sn,hid:!FR_OLD[`${c}|${e}|${s}|${o}`]});
+  if(C.pc&&o)ING[id].hu=['coxinha','coxinhas',Math.round(C.pc*(e==='cg'?1/FR_GELO:e==='pr'?((1-b)*FR_COZ+b):1))];
+  else delete ING[id].hu;
+  return id;}
+for(const c in FR_CUT)for(const e in FR_EST)for(const s of [0,1])for(const o of [0,1]){const id=frMake(c,e,s,o);
+  /* porção típica: a mesma proteína dos 120 g de peito cru */
+  ING[id].por=Math.max(20,Math.round(120*.23/ING[id].p/10)*10);
+  if(!PAR[id])PAR[id]=(PAR[frId(c,'cru',1,1)]||PAR.frango||[]).filter(x=>x!==id);}
 const MEALS = {
  C1:{slot:'cafe', n:'Pão com cottage e ovos mexidos, iogurte e fruta', t:8, junto:['ovo'], jn:'Ovos mexidos',
   L:[['pao',3],['ovo',3],['cottage',60],['iogurte',100],['banana',1]],

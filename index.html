@@ -79,6 +79,7 @@ h1{font-family:var(--f-display)}
 .btn.small{padding:9px 12px;font-size:12.5px;min-height:40px}
 .link{border:0;background:none;color:var(--leaf);font-weight:600;padding:10px 0;font-size:13px;min-height:40px}
 .man-ex{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:6px}.man-ex-f{display:flex;flex-direction:column;gap:8px}.man-ex-f .fl-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+.fr-sel{display:flex;flex-direction:column;gap:6px}.fr-g{display:grid;grid-template-columns:1fr 1fr;gap:6px}.fr-f{display:flex;flex-direction:column;font-size:11.5px;color:var(--ink2)}.fr-f select{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:500 14px var(--f-body);padding:0 8px}
 .ed-inw{display:flex;flex-direction:column;align-items:center;min-width:0}.ed-inw small{font-size:10.5px;color:var(--ink2)}
 .potes .both{grid-column:2 / span 2;font-weight:600}
 
@@ -602,6 +603,33 @@ const PAR=[
 const POR={ovo:2,frango:120,frangocg:130,coxa:200,coxinha:200,coxacg:220,coxinhacg:220,frangoas:90,peixe:150,camarao:120,macarrao:80,pts:30,azeite:.5,aveia:30,parmesao:10,cottage:40,mussarela:30,arroz:100,alface:30,passata:150,
   tapioca:60,cuscuz:60,minas:30,castanha:8,chocolate:20,mel:10,tomate:50,nescau:20,requeijao:15,ricota:30,leitepo:26,farinha:30,creme:45,mostarda:5};
 for (const id in POR) ING[id].por=POR[id];
+/* ===== FRANGO: um modelo só para todo corte, estado, pele e osso =====
+   Tudo sai da carne crua sem pele e sem osso (FR_CUT), da pele crua e de 3 fatores:
+   osso = parte do peso cru que é osso; pronto = a carne e a pele perdem ~25% do peso (o osso não);
+   congelado = ~10% do peso é gelo. Pronto e congelado não se combinam (ou se pesa um, ou o outro).
+   Os ids antigos (frango, frangocg, coxa, coxacg, coxinha, coxinhacg, frangoas) continuam e viram combinações do modelo;
+   as outras combinações (fr_…) ficam escondidas das listas e aparecem só pelo seletor "Como pesou" no painel. */
+const FR_CUT={peito:{n:'Peito/sassami',p:.23,k:1.1,pele:.08,osso:.2,por:120},coxa:{n:'Coxa/sobrecoxa',p:.18,k:1.3,pele:.15,osso:.25,por:220},
+  coxinha:{n:'Coxinha da asa',p:.2,k:1.3,pele:.25,osso:.35,por:220,pc:45},inteiro:{n:'Frango inteiro',p:.21,k:1.2,pele:.12,osso:.3,por:110}};
+const FR_EST={cru:'cru (descongelado)',cg:'congelado (com gelo)',pr:'pronto (assado/cozido)'},FR_PELE={p:.133,k:3.49},FR_COZ=.75,FR_GELO=.9;
+const FR_OLD={'peito|cru|0|0':'frango','peito|cg|0|0':'frangocg','coxa|cru|1|1':'coxa','coxa|cg|1|1':'coxacg','coxinha|cru|1|1':'coxinha','coxinha|cg|1|1':'coxinhacg','inteiro|pr|1|0':'frangoas'};
+const frId=(c,e,s,o)=>FR_OLD[`${c}|${e}|${s}|${o}`]||`fr_${c}_${e}_${s}${o}`;
+function frMake(c,e,s,o){const C=FR_CUT[c],sk=s?C.pele:0,ed={p:C.p*(1-sk)+FR_PELE.p*sk,k:C.k*(1-sk)+FR_PELE.k*sk},b=o?C.osso:0;
+  /* por grama como se pesa: cru com osso dilui; pronto concentra só a parte comestível; congelado tira o gelo */
+  const f=e==='pr'?(1-b)/((1-b)*FR_COZ+b):(1-b)*(e==='cg'?FR_GELO:1);
+  const fem=c==='coxa'||c==='coxinha',est=e==='cru'?(fem?'crua':'cru'):e==='cg'?(fem?'congelada':'congelado'):(fem?'pronta':'pronto');
+  const sn=`${C.n.toLowerCase()} ${est} ${s?'com pele':'sem pele'} ${o?'com osso':'sem osso'}`;
+  const id=frId(c,e,s,o),old=ING[id]||{};
+  ING[id]=Object.assign(old,{n:`${C.n} · ${FR_EST[e]} · ${s?'com pele':'sem pele'} · ${o?'com osso':'sem osso'}`,u:'g',p:+(ed.p*f).toFixed(4),k:+(ed.k*f).toFixed(3),
+    pack:old.pack||(e==='pr'?1:1000),loose:e==='pr'?true:old.loose,pk:old.pk||['bandeja','bandejas'],size:old.size||'~1 kg',aisle:'prot',cat:'prot',st:20,
+    por:Math.round(C.por/f*(C.p)/C.p/10)*10||C.por,fam:'fr',fr:{c,e,s,o},sn,hid:!FR_OLD[`${c}|${e}|${s}|${o}`]});
+  if(C.pc&&o)ING[id].hu=['coxinha','coxinhas',Math.round(C.pc*(e==='cg'?1/FR_GELO:e==='pr'?((1-b)*FR_COZ+b):1))];
+  else delete ING[id].hu;
+  return id;}
+for(const c in FR_CUT)for(const e in FR_EST)for(const s of [0,1])for(const o of [0,1]){const id=frMake(c,e,s,o);
+  /* porção típica: a mesma proteína dos 120 g de peito cru */
+  ING[id].por=Math.max(20,Math.round(120*.23/ING[id].p/10)*10);
+  if(!PAR[id])PAR[id]=(PAR[frId(c,'cru',1,1)]||PAR.frango||[]).filter(x=>x!==id);}
 const MEALS = {
  C1:{slot:'cafe', n:'Pão com cottage e ovos mexidos, iogurte e fruta', t:8, junto:['ovo'], jn:'Ovos mexidos',
   L:[['pao',3],['ovo',3],['cottage',60],['iogurte',100],['banana',1]],
@@ -746,7 +774,10 @@ const WK=WEEK[0].d.replace(/-/g,'');
 /* ===== RECEITAS E FOTOS ===== */
 const SLOTS=[['cafe','Café da manhã'],['almoco','Almoço'],['lanche','Lanche'],['jantar','Jantar'],['ceia','Ceia']];
 const SHORT={C1:'Pão com cottage',C2:'Mingau',L1:'Vitamina',E1:'Iogurte',E2:'Iogurte',M1:'Macarrão',M2:'Omelete',M3:'Peixe',M4:'Crepe',M5:'Purê',C3:'Panqueca',C4:'Queijo quente',C5:'Iogurte e ovos',L2:'Iogurte batido',L3:'Sanduíche de atum',L4:'Ovos e leite',E3:'Leite com whey',E4:'Ovos mexidos',M6:'Salada morna',M7:'Macarrão e abobrinha',M8:'Peixe ao molho',M9:'Sanduíche quente',M10:'Maionese',M11:'Arroz e feijão com frango',M12:'Arroz e feijão com ovos',M13:'Crepe simples',M14:'Frango com farofa',M15:'Strogonoff'};
+/* nomes curtos do frango saem do modelo (data.js) */
+const SN_FR={};for(const id in ING)if(ING[id].fam==='fr')SN_FR[id]=ING[id].sn;
 const SN={paodoce:'pão doce',frangocg:'peito de frango congelado',coxa:'coxa/sobrecoxa',coxinha:'coxinha da asa',coxacg:'coxa/sobrecoxa congelada',coxinhacg:'coxinha da asa congelada',frangoas:'frango assado pronto',tapioca:'tapioca',cuscuz:'cuscuz',minas:'queijo minas',castanha:'castanha-do-pará',chocolate:'chocolate 70%',mel:'mel',maca:'maçã',maionese:'maionese light',ovo:'ovo',atum:'atum',sardinha:'sardinha',peixe:'filé de peixe',frango:'frango',cottage:'cottage',mussarela:'mussarela',parmesao:'parmesão',iogurte:'iogurte',leite:'leite sem lactose',whey:'whey',azeite:'azeite',pao:'pão',arroz:'arroz cozido',feijao:'feijão cozido',macarrao:'macarrão de arroz',aveia:'aveia',amendoim:'pasta de amendoim',passata:'molho de tomate',batata:'batata',cenoura:'cenoura',abobrinha:'abobrinha',pepino:'pepino',tomate:'tomate',espinafre:'espinafre',banana:'banana',morango:'morango',mamao:'mamão',uva:'uva',limao:'limão',abobora:'abóbora',alface:'alface',couve:'couve',brocolis:'brócolis',pimentao:'pimentão vermelho',berinjela:'berinjela',vagem:'vagem',batatadoce:'batata-doce',mandioca:'mandioca',laranja:'laranja',kiwi:'kiwi',abacaxi:'abacaxi',camarao:'camarão',grao:'grão-de-bico',quinoa:'quinoa cozida',pts:'PTS seca',paofr:'pão francês',ameixa:'ameixa',nescau:'Nescau',requeijao:'requeijão',ricota:'ricota',leitepo:'leite em pó',farinha:'farinha de mandioca',creme:'creme de leite',mostarda:'mostarda'};
+Object.assign(SN,SN_FR);
 
 const RECIPES={
  C1:{steps:[
@@ -1263,7 +1294,7 @@ function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[�
 /* plural simples do português: ovos -> ovo, pães -> pao, limões -> limao, maçãs -> maca */
 function sing(w){return w.length>3?w.replace(/(oes|aes)$/,'ao').replace(/res$/,'r').replace(/s$/,''):w;}
 const singAll=t=>t.split(' ').map(sing).join(' ');
-const ALIAS={'peito de frango':'frango','sassami':'frango','frango congelado':'frangocg','peito congelado':'frangocg','sobrecoxa':'coxa','coxa':'coxa','coxa e sobrecoxa':'coxa','coxinha da asa':'coxinha','coxinha congelada':'coxinhacg','coxinha da asa congelada':'coxinhacg','sobrecoxa congelada':'coxacg','coxa congelada':'coxacg','coxinha':'coxinha','drumete':'coxinha','frango assado':'frangoas','frango de padaria':'frangoas','galeto':'frangoas','file de frango':'frango','tilapia':'peixe','merluza':'peixe','file de peixe':'peixe',
+const ALIAS={'peito de frango':'frango','sassami':'frango','coxa de frango':'coxa','sobrecoxa de frango':'coxa','coxinha de frango':'coxinha','asa de frango':'coxinha','frango inteiro':'frangoas','frango congelado':'frangocg','peito congelado':'frangocg','sobrecoxa':'coxa','coxa':'coxa','coxa e sobrecoxa':'coxa','coxinha da asa':'coxinha','coxinha congelada':'coxinhacg','coxinha da asa congelada':'coxinhacg','sobrecoxa congelada':'coxacg','coxa congelada':'coxacg','coxinha':'coxinha','drumete':'coxinha','frango assado':'frangoas','frango de padaria':'frangoas','galeto':'frangoas','file de frango':'frango','tilapia':'peixe','merluza':'peixe','file de peixe':'peixe',
   'pao de forma':'pao','pao frances':'paofr','pao de sal':'paofr','muçarela':'mussarela','mucarela':'mussarela','mozarela':'mussarela','queijo mussarela':'mussarela',
   'batata doce':'batatadoce','aipim':'mandioca','macaxeira':'mandioca','tomate pelado':'passata','molho de tomate':'passata','passata':'passata',
   'pasta de amendoim':'amendoim','grao de bico':'grao','flocao':'cuscuz','goma':'tapioca','queijo minas':'minas','iogurte natural':'iogurte','leite zero lactose':'leite',
@@ -1519,7 +1550,7 @@ function swapChips(sh,from,qL,qP){
     <div id="sw-res">${swapList(sh,from,qL,qP)}</div>`;}
 /* nome, apelido (ALIAS) e nome curto: "queijo" acha minas, mussarela, cottage e parmesão */
 function ingFind(q){q=singAll(norm(q));if(!q)return [];const qs=q.split(' ').filter(w=>!['de','do','da','com','em'].includes(w));if(!qs.length)return [];
-  return ING_IDS.filter(id=>{const t=singAll(norm((ING[id].n.replace(/\(.*?\)/g,' ')+' '+(SN[id]||'')).replace(/-(\w)/g,'$1')+' '+Object.keys(ALIAS).filter(a=>ALIAS[a]===id).join(' '))).split(' ');
+  return ING_IDS.filter(id=>!ING[id].hid).filter(id=>{const t=singAll(norm((ING[id].n.replace(/\(.*?\)/g,' ')+' '+(SN[id]||'')).replace(/-(\w)/g,'$1')+' '+Object.keys(ALIAS).filter(a=>ALIAS[a]===id).join(' '))).split(' ');
     return qs.every(w=>t.some(x=>x.startsWith(w)));});}
 function swapList(sh,from,qL,qP){
   const cat=ING[from].cat,present=new Set(shItems(sh,'L').concat(shItems(sh,'P')).map(i=>i[0]));
@@ -1527,7 +1558,7 @@ function swapList(sh,from,qL,qP){
     if(!f.length)return `<div class="sub">Não achei “${esc(V.swq.trim())}”. <button class="link" data-act="shnewsw">Cadastrar</button></div>`;
     return `<div class="sw-list" role="list">${f.map(id=>swChip(from,id,qL,qP,present)).join('')}</div>`;}
   /* todas as opções da categoria, sem esconder nenhuma: as parecidas (PAR) primeiro. O que já está no prato aparece também e soma. */
-  const near=(PAR[from]||[]).filter(id=>ING[id]&&id!==from),rest=ING_IDS.filter(id=>ING[id].cat===cat&&id!==from&&!near.includes(id));
+  const near=(PAR[from]||[]).filter(id=>ING[id]&&id!==from),rest=ING_IDS.filter(id=>ING[id].cat===cat&&!ING[id].hid&&id!==from&&!near.includes(id));
   const opts=near.concat(rest);
   if(!opts.length)return `<div class="sub sw-none">Não há outro item de ${CAT_N[cat].toLowerCase()} cadastrado. Busque acima.</div>`;
   return `<div class="sw-list" role="list">${opts.map(id=>swChip(from,id,qL,qP,present)).join('')}</div>`;}
@@ -1543,7 +1574,7 @@ function resultsHtml(sh){
   const has=w=>new Set(shItems(sh,w).map(i=>i[0])),hL=has('L'),hP=has('P');let ids,head='';
   const q=singAll(norm(V.shq||''));
   if(q)ids=ingFind(V.shq);
-  else if(V.shcat)ids=ING_IDS.filter(id=>ING[id].cat===V.shcat);
+  else if(V.shcat)ids=ING_IDS.filter(id=>ING[id].cat===V.shcat&&!ING[id].hid);
   else{const r=recents();ids=[...new Set(r.concat(['ovo','iogurte','whey','banana','pao','aveia','cottage','amendoim','tapioca','mussarela','frango','batata']))];if(r.length)head='<div class="sub res-h">Usados por último primeiro</div>';}
   /* na busca, o que já está no prato dos dois aparece marcado (toque leva até ele) em vez de sumir */
   const on=q||V.shcat?ids.filter(id=>hL.has(id)&&hP.has(id)):[];
@@ -1571,7 +1602,7 @@ function sheetHtml(){
   const erRow=id=>{const g=ING[id],qL=shQ(sh,'L',id),qP=shQ(sh,'P',id),open=V.sw===id;
     const warn=qP&&g.pri!=null&&qP>g.pri?`<span class="ed-warn">${g.pri===0?'A Pri evita (FODMAP)':'Acima do limite FODMAP da Pri'}</span>`:'';
     return `<div class="er${open?' open':''}" id="er-${id}"><div class="er-h"><b>${cap(SN[id]||g.n)}</b><span class="er-c">${CAT_N[g.cat]||''}</span>${warn}</div>
-     <div class="er-q">${stepHtml(sh,'L',id,qL)}${stepHtml(sh,'P',id,qP)}</div>
+     ${g.fam==='fr'?frSel(id):''}<div class="er-q">${stepHtml(sh,'L',id,qL)}${stepHtml(sh,'P',id,qP)}</div>
      <div class="er-a"><button class="link" data-act="shsw" data-id="${id}" aria-expanded="${open}">${open?'Fechar troca':'Trocar por…'}</button>${unitBtn(id)}<button class="link danger" data-act="shrm" data-id="${id}">Tirar</button></div>
      ${open?swapChips(sh,id,qL,qP):''}</div>`;};
   /* preparo de panela: uma linha só, pelo pronto; os ingredientes ficam recolhidos */
@@ -1657,7 +1688,17 @@ function prSet(sh,w,gr,want){want=Math.max(0,want);const iL=shItems(sh,'L'),iP=s
   const o=cur>0&&!gr.g.fix?Object.fromEntries(own.filter(i=>gr.ids.includes(i[0])).map(([id,q])=>[id,q*want/cur])):prFor(sh.mid,gr,iL,iP,want),un=snap();
   for(const id of gr.ids)shSet(sh,w,id,want?(o[id]||0):0);
   if(!want&&!prRaw(gr,shItems(sh,w==='L'?'P':'L')))toast(`${gr.n} saiu da refeição`,un);}
+/* frango: como foi pesado. Trocar aqui não converte: o peso na balança é o mesmo, só muda a conta da proteína. */
+function frSel(id){const f=ING[id].fr,o=(k,v,l)=>`<option value="${v}"${String(f[k])===String(v)?' selected':''}>${l}</option>`;
+  const sel=(k,lab,opts)=>`<label class="fr-f"><span>${lab}</span><select data-act="frset" data-id="${id}" data-k="${k}">${opts}</select></label>`;
+  return `<div class="fr-sel"><span class="sub">Como pesou (o peso fica igual, a proteína muda):</span><div class="fr-g">
+   ${sel('c','Corte',Object.keys(FR_CUT).map(c=>o('c',c,FR_CUT[c].n)).join(''))}${sel('e','Estado',Object.keys(FR_EST).map(e=>o('e',e,cap(FR_EST[e]))).join(''))}
+   ${sel('s','Pele',o('s',0,'Sem pele')+o('s',1,'Com pele'))}${sel('o','Osso',o('o',0,'Sem osso')+o('o',1,'Com osso'))}</div></div>`;}
 function shChange(t){
+  if(t.dataset.act==='frset'&&V.sheet){const sh=V.sheet,id=t.dataset.id,f=Object.assign({},ING[id].fr);f[t.dataset.k]=t.dataset.k==='s'||t.dataset.k==='o'?+t.value:t.value;
+    const to=frId(f.c,f.e,f.s,f.o);if(to===id)return true;const un=snap();
+    for(const w of ['L','P']){const q=shQ(sh,w,id);if(!q)continue;shSet(sh,w,id,0);shSet(sh,w,to,shQ(sh,w,to)+q);}
+    V.sw=null;save();render(true);toast(`Agora: ${SN[to]} · mesmo peso, proteína recalculada`,un);return true;}
   if(t.dataset.act==='shprset'&&V.sheet){V.shIn=null;const sh=V.sheet,v=parseQty(t.value),gr=prGroups(sh.mid,shItems(sh,'L'),shItems(sh,'P')).find(x=>x.ix===+t.dataset.ix);
     if(v!=null&&gr){prSet(sh,t.dataset.w,gr,v);save();}render(true);return true;}
   if(t.dataset.act!=='shset'||!V.sheet)return false;V.shIn=null;const d=t.dataset,g=ING[d.id],v=parseQty(t.value);
@@ -1781,7 +1822,7 @@ function altsBlock(day,k,mid){
 function amtOf(id,q){const g=ING[id],h=g.hu;
   if(inGrams(id))return {big:fmt(gramsOf(id,q),0),small:gUnit(id)};
   if(h){const n=q/h[2];return {big:frac(n),small:`${q4(n)>1?h[1]:h[0]} · ${fmt(q,0)} ${g.u==='ml'?'ml':'g'}`};}
-  if(g.u==='g'||g.u==='ml'||g.u==='g cozido')return {big:fmt(q,0),small:id==='frango'?`g cru · ~${Math.round(q*FR_PRONTO/5)*5} pronto`:g.u==='ml'?'ml':g.u};
+  if(g.u==='g'||g.u==='ml'||g.u==='g cozido')return {big:fmt(q,0),small:g.fam==='fr'&&g.fr.e!=='pr'?`g ${g.fr.e==='cg'?'congelado':'cru'} · ~${Math.round(q*(g.fr.e==='cg'?FR_GELO:1)*FR_PRONTO*(1-(g.fr.o?FR_CUT[g.fr.c].osso:0))/5)*5} pronto${g.fr.o?' sem osso':''}`:g.u==='ml'?'ml':g.u};
   const t=fq(id,q);return {big:frac(q),small:t.replace(/^[\d,½¼¾]+\s*/,'').replace(/ de .*/,'')};}
 /* Quantidade de um item para uma pessoa, sem repetir o nome: "5" + "colheres · 50 g" */
 function qtyCell(id,q){if(!q)return '<td class="none">—</td>';const a=amtOf(id,q);return `<td><b>${a.big}</b>${a.small?`<small>${a.small}</small>`:''}</td>`;}

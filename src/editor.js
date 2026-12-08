@@ -58,7 +58,7 @@ function swapChips(sh,from,qL,qP){
     <div id="sw-res">${swapList(sh,from,qL,qP)}</div>`;}
 /* nome, apelido (ALIAS) e nome curto: "queijo" acha minas, mussarela, cottage e parmesão */
 function ingFind(q){q=singAll(norm(q));if(!q)return [];const qs=q.split(' ').filter(w=>!['de','do','da','com','em'].includes(w));if(!qs.length)return [];
-  return ING_IDS.filter(id=>{const t=singAll(norm((ING[id].n.replace(/\(.*?\)/g,' ')+' '+(SN[id]||'')).replace(/-(\w)/g,'$1')+' '+Object.keys(ALIAS).filter(a=>ALIAS[a]===id).join(' '))).split(' ');
+  return ING_IDS.filter(id=>!ING[id].hid).filter(id=>{const t=singAll(norm((ING[id].n.replace(/\(.*?\)/g,' ')+' '+(SN[id]||'')).replace(/-(\w)/g,'$1')+' '+Object.keys(ALIAS).filter(a=>ALIAS[a]===id).join(' '))).split(' ');
     return qs.every(w=>t.some(x=>x.startsWith(w)));});}
 function swapList(sh,from,qL,qP){
   const cat=ING[from].cat,present=new Set(shItems(sh,'L').concat(shItems(sh,'P')).map(i=>i[0]));
@@ -66,7 +66,7 @@ function swapList(sh,from,qL,qP){
     if(!f.length)return `<div class="sub">Não achei “${esc(V.swq.trim())}”. <button class="link" data-act="shnewsw">Cadastrar</button></div>`;
     return `<div class="sw-list" role="list">${f.map(id=>swChip(from,id,qL,qP,present)).join('')}</div>`;}
   /* todas as opções da categoria, sem esconder nenhuma: as parecidas (PAR) primeiro. O que já está no prato aparece também e soma. */
-  const near=(PAR[from]||[]).filter(id=>ING[id]&&id!==from),rest=ING_IDS.filter(id=>ING[id].cat===cat&&id!==from&&!near.includes(id));
+  const near=(PAR[from]||[]).filter(id=>ING[id]&&id!==from),rest=ING_IDS.filter(id=>ING[id].cat===cat&&!ING[id].hid&&id!==from&&!near.includes(id));
   const opts=near.concat(rest);
   if(!opts.length)return `<div class="sub sw-none">Não há outro item de ${CAT_N[cat].toLowerCase()} cadastrado. Busque acima.</div>`;
   return `<div class="sw-list" role="list">${opts.map(id=>swChip(from,id,qL,qP,present)).join('')}</div>`;}
@@ -82,7 +82,7 @@ function resultsHtml(sh){
   const has=w=>new Set(shItems(sh,w).map(i=>i[0])),hL=has('L'),hP=has('P');let ids,head='';
   const q=singAll(norm(V.shq||''));
   if(q)ids=ingFind(V.shq);
-  else if(V.shcat)ids=ING_IDS.filter(id=>ING[id].cat===V.shcat);
+  else if(V.shcat)ids=ING_IDS.filter(id=>ING[id].cat===V.shcat&&!ING[id].hid);
   else{const r=recents();ids=[...new Set(r.concat(['ovo','iogurte','whey','banana','pao','aveia','cottage','amendoim','tapioca','mussarela','frango','batata']))];if(r.length)head='<div class="sub res-h">Usados por último primeiro</div>';}
   /* na busca, o que já está no prato dos dois aparece marcado (toque leva até ele) em vez de sumir */
   const on=q||V.shcat?ids.filter(id=>hL.has(id)&&hP.has(id)):[];
@@ -110,7 +110,7 @@ function sheetHtml(){
   const erRow=id=>{const g=ING[id],qL=shQ(sh,'L',id),qP=shQ(sh,'P',id),open=V.sw===id;
     const warn=qP&&g.pri!=null&&qP>g.pri?`<span class="ed-warn">${g.pri===0?'A Pri evita (FODMAP)':'Acima do limite FODMAP da Pri'}</span>`:'';
     return `<div class="er${open?' open':''}" id="er-${id}"><div class="er-h"><b>${cap(SN[id]||g.n)}</b><span class="er-c">${CAT_N[g.cat]||''}</span>${warn}</div>
-     <div class="er-q">${stepHtml(sh,'L',id,qL)}${stepHtml(sh,'P',id,qP)}</div>
+     ${g.fam==='fr'?frSel(id):''}<div class="er-q">${stepHtml(sh,'L',id,qL)}${stepHtml(sh,'P',id,qP)}</div>
      <div class="er-a"><button class="link" data-act="shsw" data-id="${id}" aria-expanded="${open}">${open?'Fechar troca':'Trocar por…'}</button>${unitBtn(id)}<button class="link danger" data-act="shrm" data-id="${id}">Tirar</button></div>
      ${open?swapChips(sh,id,qL,qP):''}</div>`;};
   /* preparo de panela: uma linha só, pelo pronto; os ingredientes ficam recolhidos */
@@ -196,7 +196,17 @@ function prSet(sh,w,gr,want){want=Math.max(0,want);const iL=shItems(sh,'L'),iP=s
   const o=cur>0&&!gr.g.fix?Object.fromEntries(own.filter(i=>gr.ids.includes(i[0])).map(([id,q])=>[id,q*want/cur])):prFor(sh.mid,gr,iL,iP,want),un=snap();
   for(const id of gr.ids)shSet(sh,w,id,want?(o[id]||0):0);
   if(!want&&!prRaw(gr,shItems(sh,w==='L'?'P':'L')))toast(`${gr.n} saiu da refeição`,un);}
+/* frango: como foi pesado. Trocar aqui não converte: o peso na balança é o mesmo, só muda a conta da proteína. */
+function frSel(id){const f=ING[id].fr,o=(k,v,l)=>`<option value="${v}"${String(f[k])===String(v)?' selected':''}>${l}</option>`;
+  const sel=(k,lab,opts)=>`<label class="fr-f"><span>${lab}</span><select data-act="frset" data-id="${id}" data-k="${k}">${opts}</select></label>`;
+  return `<div class="fr-sel"><span class="sub">Como pesou (o peso fica igual, a proteína muda):</span><div class="fr-g">
+   ${sel('c','Corte',Object.keys(FR_CUT).map(c=>o('c',c,FR_CUT[c].n)).join(''))}${sel('e','Estado',Object.keys(FR_EST).map(e=>o('e',e,cap(FR_EST[e]))).join(''))}
+   ${sel('s','Pele',o('s',0,'Sem pele')+o('s',1,'Com pele'))}${sel('o','Osso',o('o',0,'Sem osso')+o('o',1,'Com osso'))}</div></div>`;}
 function shChange(t){
+  if(t.dataset.act==='frset'&&V.sheet){const sh=V.sheet,id=t.dataset.id,f=Object.assign({},ING[id].fr);f[t.dataset.k]=t.dataset.k==='s'||t.dataset.k==='o'?+t.value:t.value;
+    const to=frId(f.c,f.e,f.s,f.o);if(to===id)return true;const un=snap();
+    for(const w of ['L','P']){const q=shQ(sh,w,id);if(!q)continue;shSet(sh,w,id,0);shSet(sh,w,to,shQ(sh,w,to)+q);}
+    V.sw=null;save();render(true);toast(`Agora: ${SN[to]} · mesmo peso, proteína recalculada`,un);return true;}
   if(t.dataset.act==='shprset'&&V.sheet){V.shIn=null;const sh=V.sheet,v=parseQty(t.value),gr=prGroups(sh.mid,shItems(sh,'L'),shItems(sh,'P')).find(x=>x.ix===+t.dataset.ix);
     if(v!=null&&gr){prSet(sh,t.dataset.w,gr,v);save();}render(true);return true;}
   if(t.dataset.act!=='shset'||!V.sheet)return false;V.shIn=null;const d=t.dataset,g=ING[d.id],v=parseQty(t.value);
