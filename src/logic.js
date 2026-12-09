@@ -61,6 +61,7 @@ function fq(id,q){
     case 'banana': return `${n} ${pl?'bananas':'banana'}`;
     case 'limao': return `${n} ${pl?'limões':'limão'}`;
     case 'pao': return `${n} ${pl?'fatias':'fatia'} de pão`;
+    case 'pessego': return `${n} ${pl?'pêssegos':'pêssego'}`;
     case 'paodoce': return `${n} ${pl?'pães doces':'pão doce'}`;
     case 'paofr': return `${n} ${pl?'pães franceses':'pão francês'}`;
     case 'ameixa': return `${n} ${pl?'ameixas':'ameixa'}`;

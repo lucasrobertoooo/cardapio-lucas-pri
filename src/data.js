@@ -79,6 +79,8 @@ const ING = {
   leitepo:  {n:'Leite em pó', u:'g', p:.25, k:4.9, pack:380, pk:['lata','latas'], size:'380 g', aisle:'merc'},
   creme:    {n:'Creme de leite sem lactose (caixinha)', u:'g', p:.025, k:1.95, pack:200, pk:['caixinha','caixinhas'], size:'200 g', aisle:'lat'},
   mostarda: {n:'Mostarda amarela (sem alho e cebola)', u:'g', p:.037, k:.6, pack:200, pk:['bisnaga','bisnagas'], size:'200 g', aisle:'merc'},
+  granola:  {n:'Granola tradicional (com mel, rótulo de 40 g)', u:'g', p:.10, k:3.63, pack:800, pk:['pacote','pacotes'], size:'800 g', aisle:'merc'},
+  pessego:  {n:'Pêssego nacional', u:'un', p:.8, k:36, pack:1, loose:true, wp:120, aisle:'hort'},
   paodoce:  {n:'Pão doce com creme e goiabada (padaria)', u:'un', p:6, k:290, pack:1, loose:true, wp:90, aisle:'merc'},
   farinha:  {n:'Farinha de mandioca', u:'g', p:.012, k:3.65, pack:500, pk:['pacote','pacotes'], size:'500 g', aisle:'merc'}
 };
@@ -109,7 +111,7 @@ const ADJ = {
   maionese:{st:15, hu:['colher de sopa','colheres de sopa',15]}, nescau:{st:5, hu:['colher de sopa','colheres de sopa',10]},
   tapioca:{st:20}, cuscuz:{st:10}, minas:{st:15, hu:['fatia','fatias',30], pri:40}, castanha:{st:4, hu:['castanha','castanhas',4], pri:40},
   chocolate:{st:5, hu:['quadradinho','quadradinhos',5], pri:30}, mel:{st:5, hu:['colher','colheres',10], pri:0},
-  paodoce:{st:.5, gw:90, pri:.5}, requeijao:{st:15, hu:['colher de sopa','colheres de sopa',15], pri:0}, ricota:{st:15, hu:['colher de sopa','colheres de sopa',30], pri:0},
+  paodoce:{st:.5, gw:90, pri:.5}, granola:{st:10, hu:['colher de sopa','colheres de sopa',10], pri:0}, pessego:{fp:1, st:.5, gw:100, pri:0}, requeijao:{st:15, hu:['colher de sopa','colheres de sopa',15], pri:0}, ricota:{st:15, hu:['colher de sopa','colheres de sopa',30], pri:0},
   leitepo:{st:6.5, hu:['colher de sopa','colheres de sopa',13], pri:0}, farinha:{st:7.5, hu:['colher de sopa','colheres de sopa',15]},
   creme:{st:15, hu:['colher de sopa','colheres de sopa',15]}, mostarda:{st:2.5, hu:['colher de chá','colheres de chá',5]}, maca:{fp:1, st:.5, pri:0, gw:150}
 };
@@ -119,13 +121,13 @@ for (const id in ADJ) Object.assign(ING[id], ADJ[id]);
 const CATS=[['prot','Proteína','p'],['lat','Laticínios e whey','p'],['carbo','Pães, grãos e batatas','k'],['fruta','Frutas','fp'],
   ['leg','Legumes e verduras','g'],['gord','Gorduras e doces','k'],['outro','Outros','k']];
 const CAT_OF={prot:'frango ovo atum sardinha peixe camarao pts frangocg coxa coxinha frangoas coxacg coxinhacg',lat:'iogurte leite cottage mussarela parmesao whey minas requeijao ricota leitepo',
-  carbo:'pao paofr arroz macarrao aveia batata batatadoce mandioca quinoa tapioca cuscuz farinha paodoce',fruta:'banana morango mamao uva laranja kiwi abacaxi ameixa maca',
+  carbo:'pao paofr arroz macarrao aveia batata batatadoce mandioca quinoa tapioca cuscuz farinha paodoce granola',fruta:'banana morango mamao uva laranja kiwi abacaxi ameixa maca pessego',
   leg:'cenoura abobrinha pepino tomate espinafre abobora alface couve brocolis pimentao berinjela vagem',gord:'azeite amendoim maionese castanha chocolate mel nescau creme',outro:'passata feijao grao limao mostarda'};
 for (const c in CAT_OF) CAT_OF[c].split(' ').forEach(id=>{ING[id].cat=c;});
 /* Substitutos de verdade, do mais parecido ao menos: aparecem primeiro na troca de um item.
    O resto da mesma categoria fica em "Ver mais" (ninguém troca pão de forma por arroz). */
 const PAR=[
-  'pao paofr tapioca cuscuz','paofr pao tapioca cuscuz','paodoce pao paofr','tapioca pao paofr cuscuz','cuscuz tapioca pao paofr arroz',
+  'pao paofr tapioca cuscuz','paofr pao tapioca cuscuz','paodoce pao paofr','granola aveia','pessego ameixa maca banana','tapioca pao paofr cuscuz','cuscuz tapioca pao paofr arroz',
   'arroz quinoa macarrao batata mandioca batatadoce cuscuz','macarrao arroz quinoa batata','quinoa arroz cuscuz macarrao','farinha cuscuz mandioca arroz',
   'batata batatadoce mandioca arroz','batatadoce batata mandioca arroz','mandioca batata batatadoce arroz','aveia tapioca pao',
   'frango frangocg sassami frangoas coxa coxinha peixe atum camarao sardinha ovo pts','frangocg frango frangoas coxacg coxinhacg coxa coxinha','coxa coxacg coxinha frango frangocg frangoas','coxinha coxinhacg coxa frango frangocg frangoas','coxacg coxa coxinhacg frangocg frango','coxinhacg coxinha coxacg frangocg frango','frangoas frango frangocg coxa coxinha','peixe frango atum camarao sardinha','camarao peixe frango atum',
@@ -139,7 +141,7 @@ const PAR=[
 ].reduce((o,l)=>{const [k,...r]=l.split(' ');o[k]=r;return o;},{});
 /* Porção típica de quem adiciona um ingrediente no editor (o Lucas; a Pri recebe ~⅔). Sem POR: 1 medida caseira, 1 porção de fruta, 100 g ou 1 unidade. */
 const POR={ovo:2,frango:120,frangocg:130,coxa:200,coxinha:200,coxacg:220,coxinhacg:220,frangoas:90,peixe:150,camarao:120,macarrao:80,pts:30,azeite:.5,aveia:30,parmesao:10,cottage:40,mussarela:30,arroz:100,alface:30,passata:150,
-  tapioca:60,cuscuz:60,minas:30,castanha:8,chocolate:20,mel:10,tomate:50,nescau:20,requeijao:15,ricota:30,leitepo:26,farinha:30,creme:45,mostarda:5};
+  tapioca:60,cuscuz:60,minas:30,castanha:8,chocolate:20,mel:10,tomate:50,nescau:20,requeijao:15,granola:40,ricota:30,leitepo:26,farinha:30,creme:45,mostarda:5};
 for (const id in POR) ING[id].por=POR[id];
 /* ===== FRANGO: um modelo só para todo corte, estado, pele e osso =====
    Tudo sai da carne crua sem pele e sem osso (FR_CUT), da pele crua e de 3 fatores:
